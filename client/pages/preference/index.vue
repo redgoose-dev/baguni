@@ -13,13 +13,14 @@
         <ButtonBasic
           size="big"
           left-icon="undo-2"
+          :disabled="state.loading || state.processing"
           @click="onClickReset">
           되돌리기
         </ButtonBasic>
         <ButtonBasic
           size="big"
           color="key-1"
-          :disabled="state.processing"
+          :disabled="state.loading || state.processing"
           :rotate-icon="state.processing"
           :left-icon="state.processing ? 'loader' : 'check'"
           @click="onClickSave">
@@ -50,39 +51,41 @@ const $jsonEditor = ref()
 const state = reactive({
   loading: true,
   processing: false,
-  data: null,
-  backup: null,
 })
+let initialData
 let jsonEditor
 
 onMounted(async () => {
-  state.loading = true
   const res = await request('/preference/')
   if (!res.data) throw new AppError('환경설정 데이터를 가져오지 못했습니다.', 204)
-  state.data = res.data
-  state.backup = Object.assign({}, res.data)
+  initialData = res.data
   state.loading = false
   await nextTick()
-  initJsonEditor()
+  if (!$jsonEditor.value) return
+  jsonEditor = new JsonEditor($jsonEditor.value, {
+    theme: 'light',
+    edit: 'all',
+    openDepth: 8,
+    node: initialData,
+  })
 })
 onUnmounted(() => {
-  if (jsonEditor)
-  {
-    jsonEditor.destroy()
-    jsonEditor = undefined
-  }
+  jsonEditor?.destroy()
+  jsonEditor = undefined
 })
 
 async function onClickSave()
 {
+  if (!jsonEditor || state.processing) return
+  state.processing = true
   try
   {
-    state.processing = true
+    const data = jsonEditor.export()
     await request('/preference/', {
       method: 'patch',
-      body: state.data,
+      body: data,
     })
-    auth.preference = Object.assign({}, state.data)
+    auth.preference = { ...auth.preference, ...data }
     success('환경설정을 수정했습니다.')
   }
   catch (_e)
@@ -95,27 +98,10 @@ async function onClickSave()
   }
 }
 
-async function onClickReset()
+function onClickReset()
 {
   if (!confirm('처음 불러온 모습으로 되돌립니다. 되돌릴까요?')) return
-  jsonEditor.destroy()
-  initJsonEditor()
-}
-
-function initJsonEditor()
-{
-  jsonEditor = new JsonEditor($jsonEditor.value, {
-    live: true,
-    theme: 'light',
-    edit: 'all',
-    openDepth: 8,
-    node: state.data,
-  })
-  const el = jsonEditor?.el?.wrap?.get(0)
-  if (!el) return
-  el.addEventListener('update', ({ detail }) => {
-    state.data = detail
-  })
+  jsonEditor?.replace(initialData, { openDepth: 8 })
 }
 </script>
 

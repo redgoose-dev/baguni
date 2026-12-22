@@ -53,6 +53,7 @@
         </ButtonBasic>
         <ButtonBasic
           color="key-1"
+          :disabled="!ready || processing"
           @click="onSubmit">
           {{props.submitLabel}}
         </ButtonBasic>
@@ -67,6 +68,7 @@
 import { ref, computed, nextTick } from 'vue'
 import { Cropper } from 'vue-advanced-cropper'
 import imageResize from 'image-resize'
+import { error } from '../../../libs/reactions.js'
 import { blobToFile } from '../../../libs/files.js'
 import { createRandomText } from '../../../libs/strings.js'
 import ModalHeader from '../../modal/header.vue'
@@ -86,7 +88,8 @@ const props = defineProps({
   submitLabel: String,
 })
 const emits = defineEmits([ 'close', 'submit' ])
-const transitions = ref(false)
+const ready = ref(false)
+const processing = ref(false)
 const zoom = ref(0)
 
 const _ratio = computed(() => {
@@ -104,7 +107,7 @@ async function onReady()
   }
   await nextTick()
   zoom.value = getCropperZoom()
-  transitions.value = true
+  ready.value = true
 }
 
 function onChange()
@@ -166,23 +169,33 @@ function onChangeZoom(e)
 
 async function onSubmit()
 {
-  const result = $cropper.value.getResult()
-  const { coordinates, canvas } = result
-  const blob = await imageResize(canvas, {
-    format: 'webp',
-    quality: .75,
-    width: props.cropSize[0],
-    height: props.cropSize[1],
-    outputType: 'blob',
-    reSample: 2,
-    sharpen: .5,
-    bgColor: '#ffffff',
-  })
-  const file = blobToFile(blob, `${Date.now()}-${createRandomText(4)}.webp`, 'image/webp')
-  emits('submit', {
-    coordinates,
-    file,
-  })
+  if (!ready.value || processing.value) return
+  processing.value = true
+  try
+  {
+    const { coordinates, canvas } = $cropper.value.getResult()
+    const blob = await imageResize(canvas, {
+      format: 'webp',
+      quality: .75,
+      width: props.cropSize[0],
+      height: props.cropSize[1],
+      fit: 'cover',
+      outputType: 'blob',
+      resample: 2,
+      sharpen: .5,
+      bgColor: '#ffffff',
+    })
+    const file = blobToFile(blob, `${Date.now()}-${createRandomText(4)}.webp`, 'image/webp')
+    emits('submit', { coordinates, file })
+  }
+  catch (e)
+  {
+    error('커버 이미지를 만들지 못했습니다.', e)
+  }
+  finally
+  {
+    processing.value = false
+  }
 }
 </script>
 
