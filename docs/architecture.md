@@ -20,9 +20,13 @@
 | `server/libs/token.js`, `cookie.js` | JWT, 저장된 토큰 검사, 쿠키 |
 | `server/routes/file/_lib.js` | 파일 업로드·삭제·메타데이터·캐시 보조 함수 |
 | `resource/install.js`, `seed.sql` | 관리자 생성, 디렉토리·DB·설정 초기화 |
-| `server/build.js`, `vite.config.js` | Bun 서버 번들 및 Vite 클라이언트 빌드 |
+| `package.json`의 `build:server`, `vite.config.js` | Bun AOT 실행 파일 및 Vite 클라이언트 빌드 |
 
 JavaScript ESM 프로젝트이며 Node 대신 Bun 런타임이 필요합니다. 백엔드는 Elysia가 아닌 **Bun.serve의 routes**를 직접 사용합니다. `jsconfig.json`의 `@/*`는 `server/*`를 가리킵니다. TypeScript 검사 명령은 구성되어 있지 않으며 `checkJs: false`입니다.
+
+## 목록 탐색
+
+[에셋 목록](../client/pages/asset/index.vue)은 `asset.paginateSize`를 묶음 크기로 전달합니다. 공통 페이지 이동은 [paginate.vue](../client/components/navigation/paginate.vue)에서 확인합니다. 페이지 번호는 1부터, 묶음 번호는 0부터 시작합니다. 이전 묶음 버튼은 앞 묶음의 마지막 페이지로, 다음 묶음 버튼은 뒤 묶음의 첫 페이지로 이동합니다.
 
 ## 요청과 연결 수명
 

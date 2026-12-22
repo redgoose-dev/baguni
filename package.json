@@ -1,6 +1,6 @@
 {
   "name": "baguni",
-  "version": "1.4.11",
+  "version": "1.5.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -13,39 +13,46 @@
     "dev": "NODE_ENV=development concurrently \"bun run --bun server/main.js\" \"bunx --bun vite\"",
     "dev:server": "bun run --bun server/main.js",
     "prebuild": "rm -rf ./dist",
-    "build": "bun run --bun ./server/build.js && bunx --bun vite build",
-    "preview": "bun run --bun dist/main.js",
-    "preview:server": "bun run --bun dist/main.js",
+    "build": "bun run build:server && bun run build:client",
+    "build:client": "bunx --bun vite build",
+    "preview": "./dist/baguni",
+    "preview:server": "./dist/baguni",
     "version-patch": "npm version patch",
-    "build:test": "rm -rf ./dist/chunk && rm ./dist/main.js && bun run --bun ./server/build.js && bun run preview",
-    "test": "bun test tests/"
+    "build:test": "bun run build:server && bun run preview",
+    "test": "bun test tests/",
+    "build:server": "bun build ./server/main.js --compile --aot --compile-autoload-dotenv --aot-allow-code-from-disk --external sharp --define Bun.env.USE_BUILD=true --outfile ./dist/baguni",
+    "test:aot": "bun tests/aot-smoke.js"
   },
   "browserslist": [
     "> 1%",
     "last 2 versions"
   ],
   "dependencies": {
-    "@types/bun": "latest",
+    "@types/bun": "^1.5.0",
     "bcryptjs": "^3.0.3",
-    "image-size": "^2.1.0",
+    "image-size": "^2.4.0",
     "jsonwebtoken": "^9.0.3",
     "minimist": "^1.2.8",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "@lucide/vue": "^1.70.0",
-    "@redgoose/json-editor": "^1.2.7",
-    "@vitejs/plugin-vue": "^6.0.10",
-    "concurrently": "^10.0.7",
-    "image-resize": "^1.4.1",
-    "marked": "^18.1.3",
+    "@lucide/vue": "^1.95.0",
+    "@redgoose/json-editor": "^1.3.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "concurrently": "^10.1.0",
+    "image-resize": "^1.5.0",
+    "marked": "^18.4.4",
     "ofetch": "^1.5.1",
-    "pinia": "^4.1.0",
-    "sass": "^1.108.1",
-    "terser": "^5.51.2",
-    "vite": "^8.3.6",
-    "vue": "^3.5.45",
+    "pinia": "^4.1.1",
+    "sass": "^2.3.0",
+    "terser": "^5.51.4",
+    "vite": "^8.4.5",
+    "vue": "^3.5.48",
     "vue-advanced-cropper": "^2.8.9",
-    "vue-router": "^5.4.0"
+    "vue-router": "^5.7.6"
+  },
+  "packageManager": "bun@1.5.0",
+  "engines": {
+    "bun": "^1.5.0"
   }
 }

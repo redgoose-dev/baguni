@@ -1,12 +1,6 @@
 # 유지보수 메모
 
-## #75와 현재 프로젝트의 관계
-
-사용자가 제공한 [slideshow-service #75](https://github.com/goose-service/slideshow-service/issues/75)를 2026-10-22 브라우저에서 열었으나 GitHub의 Page not found(404)가 표시되었습니다. 원문 요구사항과 최신 댓글·상태는 확인하지 못했습니다. 이슈가 삭제되었는지, 이름이 바뀌었는지, 접근 권한 문제인지는 확정하지 않습니다.
-
-사용자가 지정한 참고 채팅 `01a162aa-4bc1-78a3-9138-27021dcf93fb`(제목: 프로젝트 분석 및 문서 정리)를 읽었습니다. 그 채팅은 `/Users/goose/dev/service/slideshow.redgoose.me`의 DB 연결 유지와 의존성 개선을 다룹니다. 현재 BAGUNI에서도 같은 패턴을 코드로 확인했으므로 공통 문제를 적용했습니다. 다른 저장소를 수정하거나 GitHub 이슈에 댓글을 게시·종료하지 않았습니다.
-
-## 문제와 변경
+## DB 연결을 공유하는 이유
 
 이전에는 모듈 전역 DB를 라우트가 readonly/readwrite로 연결하고 finally에서 닫았습니다. 먼저 실행된 읽기 요청이 연 readonly 연결을 쓰기 요청이 재사용할 수 있고, 파일 작업을 기다리는 요청이 있는 동안 다른 요청이 공유 연결을 닫을 수 있었습니다. 반복적인 PRAGMA 설정과 연결 생성 비용도 발생합니다.
 
@@ -24,7 +18,7 @@
 
 ## 후속 점검 후보
 
-이번 연결 개선과 구분되는 기존 사항입니다. 작업 요청에 맞춰 별도 범위로 해결합니다.
+아래 항목은 추가 확인이 필요합니다. 배포 형식 변경은 [AOT 운영 문서](bun-aot.md)에서 관리합니다.
 
 1. `package.json`의 `app:migrate-indexes`가 가리키는 `tmp/migrate-add-indexes.js`는 체크아웃에 없습니다. 기존 설치의 인덱스 상태를 확인한 뒤 재현 가능한 마이그레이션으로 정리할 필요가 있습니다.
 2. 에셋 목록의 sort/order/tags/file_type 등 일부 SQL 문자열 보간은 allowlist와 바인딩 여부를 점검해야 합니다.

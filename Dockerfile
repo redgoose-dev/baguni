@@ -1,29 +1,30 @@
-ARG IMAGE_TAG=alpine
+ARG IMAGE_TAG=1.5.0
 
-# Build stage
-FROM oven/bun:${IMAGE_TAG} AS builder
+# Static assets are shared across target architectures.
+FROM --platform=$BUILDPLATFORM oven/bun:${IMAGE_TAG} AS client
 WORKDIR /app
-
-COPY . .
-
+COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
-RUN bun run build
-RUN rm -rf node_modules
-RUN bun install --production
-RUN rm -rf /tmp/* /root/.bun/cache
+COPY client ./client
+COPY .env vite.config.js jsconfig.json ./
+RUN bun run build:client
 
-# Runtime stage
+FROM oven/bun:${IMAGE_TAG} AS production
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --production --frozen-lockfile
+
+FROM production AS server
+COPY server ./server
+COPY jsconfig.json ./
+RUN bun run build:server
+
 FROM oven/bun:${IMAGE_TAG}
 WORKDIR /app
-
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/resource ./resource
-COPY --from=builder /app/.env ./.env
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/jsconfig.json ./jsconfig.json
-
+COPY --from=production /app/node_modules ./node_modules
+COPY --from=server /app/dist/baguni ./dist/baguni
+COPY --from=client /app/dist/public ./dist/public
+COPY resource ./resource
+COPY .env package.json jsconfig.json ./
 EXPOSE 80
-
-# run cmd
-CMD [ "bun", "run", "preview" ]
+CMD ["./dist/baguni"]

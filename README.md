@@ -15,18 +15,18 @@
 
 ## 개발·유지보수 문서
 
-프로젝트 구조, DB 연결 수명, 실행 방법, 테스트 및 다음 세션 인수인계는 [docs/README.md](docs/README.md)를 참고하세요.
+[개발 문서](docs/README.md)에서 구조와 운영 방법을 확인할 수 있습니다. 자동화 작업은 [AGENTS.md](AGENTS.md)에서 시작하세요. 운영 서버는 [Bun 1.5 AOT](docs/bun-aot.md)로 빌드합니다.
 
 ## Install
 
-이 프로그램은 백엔드 영역부터 `node.js`가 아닌 [Bun](https://bun.sh/)을 사용하고 있습니다. 그래서 로컬 호스트에서 사용해보려면 먼저 `Bun`이 설치되어 있어야 합니다.
+이 프로그램은 백엔드 영역부터 `node.js`가 아닌 [Bun](https://bun.sh/)을 사용하고 있습니다. 그래서 로컬 호스트에서 사용해보려면 먼저 Bun 1.5.0을 설치하세요.
 
-다음과 같이 설치할 수 있습니다.
+새 데이터 경로에서 최초 한 번만 설치하세요. 기존 데이터가 있다면 삭제 여부를 묻는 `app:install`을 건너뜁니다.
 
 ```shell
 git clone https://github.com/redgoose-dev/baguni.git
 cd baguni
-bun install
+bun install --frozen-lockfile
 bun run app:install
 ```
 
@@ -41,8 +41,7 @@ bun run app:install
 bun run dev
 ```
 
-만약 서버 포트를 바꾸고 싶다면 `.env.local` 파일을 열어서 `PORT="4200"` 항목을 추가하거나 수정하면 됩니다.
-이 프로젝트는 하나의 서버에서 프론트엔드와 백엔드 영역 둘다 사용하고 있습니다.
+개발 중에는 Vite(`http://localhost:81`)가 화면을 제공하고 `/api`, `/file` 요청을 Bun 서버(기본 80번 포트)로 전달합니다. 포트를 바꾸려면 루트 `.env.local`에 `VITE_PORT=5173`, `PORT=4200`을 각각 한 줄씩 설정한 뒤 다시 시작하세요. 운영에서는 Bun이 화면과 API를 함께 제공합니다.
 
 - `/client`: 프론트엔드 영역
 - `/server`: 백엔드 영역
@@ -67,22 +66,18 @@ bun run preview
 `바구니`는 도커 이미지로 만들어져 있어서 곧바로 컨테이너를 띄울 수 있습니다.  
 도커 이미지 주소는 https://hub.docker.com/r/redgoose/baguni 입니다.
 
-커멘드에서 다음과 같이 컨테이너를 생성하고 시작할 수 있습니다.
+먼저 현재 디렉터리에 `data/`와 설정 파일 `.env.docker`를 준비하세요. 아래 예시는 컨테이너 내부의 기본 포트 80과 데이터 경로 `/app/data`를 사용합니다.
 
 ```shell
 docker run \
-  -n baguni \
+  -d --name baguni \
   -p 3000:80 \
   -v ./data:/app/data \
   -v ./.env.docker:/app/.env.local \
   redgoose/baguni:latest
 ```
 
-컨테이너를 만들때 참고할 부분은 다음과 같습니다.
-
-- 컨테이너가 만들어질때 내부에서 프로그램을 빌드하고 로컬서버를 띄웁니다. 포트는 80
-- 서버가 열리면 최초에 `docker exec -it baguni bun run app:install` 명령을 실행하여 앱 설치를 합니다. 설치가 완료되면 `/data` 디렉토리가 만들어집니다.
-- `-v` 파라메터로 설치한 장소와 컨테이너의 장소를 볼륨화 시킬 수 있습니다. 예제와 같이 최소한 `/app/data`와 `/app/.env.local` 두개만 존재하면 됩니다.
+이미지 빌드 단계에서 만든 AOT 실행 파일을 컨테이너 시작 시 실행합니다. 빈 볼륨으로 처음 시작한 경우 `docker exec -it baguni bun run app:install`로 관리자와 DB를 생성하세요. 데이터는 호스트의 `./data`에 유지됩니다.
 
 docker-compose.yml 파일의 모습은 다음과 같습니다.
 
@@ -92,7 +87,7 @@ services:
     container_name: baguni
     image: redgoose/baguni:latest
     volumes:
-      - ./.env:/app/.env.local
+      - ./.env.docker:/app/.env.local
       - ./data:/app/data
     ports:
       - '3000:80'
