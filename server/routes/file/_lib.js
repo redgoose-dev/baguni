@@ -1,3 +1,4 @@
+import { rm } from 'node:fs/promises'
 import { randomBytes } from 'node:crypto'
 import { imageSizeFromFile } from 'image-size/fromFile'
 import ServiceError from '../../classes/ServiceError.js'
@@ -119,7 +120,15 @@ export async function fileUpload(mode, file, options = {})
   // set file name
   const filename = getFilename(mode)
   // upload file
-  await Bun.write(`${path}${filename}`, file)
+  try
+  {
+    await Bun.write(`${path}${filename}`, file)
+  }
+  catch (error)
+  {
+    await removeFile(`${path}${filename}`)
+    throw error
+  }
   // return
   return {
     path: `${path}${filename}`,
@@ -140,7 +149,13 @@ export async function fileUpload(mode, file, options = {})
  */
 export async function addFileData(op = {})
 {
-  const { file, module, module_id, mode } = op
+  const meta = await getImageSize(op.file.path, op.file.mime)
+  return insertFileData(op, meta)
+}
+
+// 이미지 크기 확인 등 비동기 파일 작업을 마친 후 트랜잭션에서 호출한다.
+export function insertFileData({ file, module, module_id, mode }, meta)
+{
   return addItem({
     table: tables.file,
     values: [
@@ -150,9 +165,7 @@ export async function addFileData(op = {})
       { key: 'size', value: file.size },
       {
         key: 'meta',
-        value: JSON.stringify({
-          ...(await getImageSize(file.path, file.mime)),
-        }),
+        value: JSON.stringify(meta || {}),
       },
       { key: 'module', value: module },
       { key: 'module_id', value: module_id },
@@ -216,7 +229,7 @@ export function removeFileData(id, exec = [ 'data', 'file' ])
   if (exec.includes('file'))
   {
     removeFile(data.path).then()
-    removeFile(getCachePath(id)).then()
+    removeCache(id).catch(console.error)
   }
 }
 
@@ -239,7 +252,7 @@ export function removeFilesData(module, module_id, exec = [ 'data', 'file' ])
   {
     files.forEach(file => {
       removeFile(file.path).then()
-      removeFile(getCachePath(file.id)).then()
+      removeCache(file.id).catch(console.error)
     })
   }
   if (exec.includes('data'))
@@ -288,12 +301,16 @@ export function checkFile(file)
   return file instanceof File
 }
 
-/**
- * get cache path
- * @param {number} id
- * @return {string}
- */
-export function getCachePath(id)
+export function thumbnailDirectory(id)
 {
-  return `${DATA_PATH}/cache/json/${id}.json`
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid file ID')
+  return `${DATA_PATH}/cache/webp-v2/${id}`
+}
+
+async function removeCache(id)
+{
+  await Promise.all([
+    rm(thumbnailDirectory(Number(id)), { recursive: true, force: true }),
+    removeFile(`${DATA_PATH}/cache/json/${Number(id)}.json`),
+  ])
 }

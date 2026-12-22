@@ -27,15 +27,10 @@ export function addTagData(tag, assetId)
   }).data?.id
   if (!tagId)
   {
-    try
-    {
-      tagId = addItem({
-        table: tables.tag,
-        values: [{ key: 'name', value: tag }],
-      }).data
-    }
-    catch (e)
-    {}
+    tagId = addItem({
+      table: tables.tag,
+      values: [{ key: 'name', value: tag }],
+    }).data
   }
   if (tagId)
   {

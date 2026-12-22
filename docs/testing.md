@@ -19,15 +19,16 @@ git diff --check
 | `tests/startup.test.js` | 미설치 503 → 설치 후 첫 요청, DB 미존재 시 생성 방지, 포트 충돌 시 연결 정리, 손상 DB 초기화 실패 후 재연결 |
 | `tests/client-store.test.js` | Pinia 업데이트 후 실제 인증 스토어 설정·갱신·정리 및 에셋 페이지 설정 |
 | `tests/vite-config.test.js` | Bun 자동 환경 파일 로딩 없이 Vite 포트와 프록시 대상 확인 |
+| `tests/asset-integrity.test.js` | 소스 서버와 상대 DATA_PATH에서 [에셋 통합 검사](../tests/fixtures/asset-checks.js) 실행. AOT 검사는 절대 경로에서 같은 시나리오 실행 |
 | `tests/fixtures/` | 임시 schema·이미지 생성, 별도 프로세스의 신호·시작 경계 검증 |
 
-실제 `resource/seed.sql`로 OS 임시 디렉토리에 DB를 만들고 테스트 전용 JWT secret·계정·PNG를 사용합니다. `DATA_PATH`는 서버 import 이전에 임시 경로로 지정하며 HTTP 서버는 127.0.0.1의 임의 포트로 엽니다. 종료 후 임시 파일을 삭제합니다. 신호 테스트와 초기화 실패는 자식 프로세스로 격리하고 타임아웃 시 정리합니다. 운영 설치 명령을 실행하거나 운영 data를 복사하지 않습니다.
+실제 `resource/seed.sql`로 OS 임시 디렉토리에 DB를 만들고 테스트 전용 JWT secret·계정·PNG를 사용합니다. `DATA_PATH`는 서버 import 이전에 임시 경로로 지정하며 HTTP 서버는 127.0.0.1의 임의 포트로 엽니다. 종료 후 임시 파일을 삭제합니다. 신호 테스트와 초기화 실패는 자식 프로세스로 격리하고 타임아웃 시 정리합니다. 에셋 통합 검사는 별도 임시 경로에서만 설치 CLI를 실행하며 운영 데이터를 복사하지 않습니다.
 
 DB 수명 테스트는 한 서버를 공유하고 마지막 테스트에서 종료하므로 해당 파일에 `.concurrent`를 적용하지 않습니다. 마지막 테스트의 지연 경로는 테스트 중 server.reload로만 등록하고 프로덕션 라우트에 추가하지 않습니다.
 
 ## 검증 기준
 
-Bun 1.5.0과 Sharp 0.35.6 기준으로 macOS arm64에서 소스 테스트 4개 파일 11개와 전체 빌드가 통과했습니다. 빌드 후 `bun run test:aot`로 별도의 [실행 파일 통합 검사](bun-aot.md)를 실행합니다. macOS arm64, Docker Linux arm64 및 amd64(에뮬레이션)에서 설치, 로그인, 이미지 업로드·다운로드·리사이즈, 로그아웃과 종료를 확인했습니다. 브라우저 조작과 장시간 부하는 별도 검증 대상입니다.
+Bun 1.5.0과 Sharp 0.35.6 기준으로 macOS arm64에서 소스 테스트 5개 파일 12개와 전체 빌드가 통과했습니다. 빌드 후 `bun run test:aot`로 별도의 [실행 파일 통합 검사](bun-aot.md)를 실행합니다. macOS arm64, Docker Linux arm64 및 amd64(에뮬레이션)에서 설치, 로그인, 이미지 업로드·다운로드·리사이즈, 로그아웃과 종료를 확인했습니다. 브라우저 조작과 장시간 부하는 별도 검증 대상입니다.
 
 ## 실패 진단
 

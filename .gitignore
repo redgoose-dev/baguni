@@ -12,3 +12,6 @@ tmp/
 .env.*
 docker-compose.yml
 cmd.sh
+
+# Local review notes
+/TODO.md

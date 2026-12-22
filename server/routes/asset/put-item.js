@@ -8,12 +8,12 @@
 import ServiceError from '@/classes/ServiceError.js'
 import { pref } from '@/classes/Preference.js'
 import { onRequest, onResponse, setResponse, getFormData } from '@/libs/service.js'
-import { tables, addItem } from '@/libs/db.js'
+import { db, tables, addItem } from '@/libs/db.js'
 import { checkAuthorization } from '@/libs/token.js'
 import { parseJSON } from '@/libs/objects.js'
 import { fileTypes, allowFileType } from '@/libs/assets.js'
 import { checkAssetMode } from './_lib.js'
-import { checkFile, addFileData, fileUpload, removeJunkFiles } from '../file/_lib.js'
+import { checkFile, getImageSize, insertFileData, fileUpload, removeJunkFiles } from '../file/_lib.js'
 import { addTagData } from '../tag/_lib.js'
 
 export default async (req, _ctx) => {
@@ -30,7 +30,12 @@ export default async (req, _ctx) => {
     let { file, cover_origin, cover_create, title, description, json, tags, mode } = await getFormData(req)
 
     // check auth
-    const auth = checkAuthorization(req)
+    checkAuthorization(req)
+    const tagList = tags ? tags.split(',') : []
+    if (tagList.length > pref.asset.limitTagCount)
+    {
+      throw new ServiceError(`태그는 ${pref.asset.limitTagCount}개까지 등록할 수 있습니다.`, { status: 400 })
+    }
 
     // set title
     if (title) title = title.trim()
@@ -77,59 +82,35 @@ export default async (req, _ctx) => {
       })
     }
 
-    // add data
-    const assetId = addItem({
-      table: tables.asset,
-      values: [
-        title && { key: 'title', value: title },
-        description && { key: 'description', value: description },
-        { key: 'type', value: uploadedFiles.file?.mime || null },
-        { key: 'json', value: json },
-        { key: 'mode', value: mode },
-        { key: 'created_at', valueName: 'CURRENT_TIMESTAMP' },
-        { key: 'updated_at', valueName: 'CURRENT_TIMESTAMP' },
-      ].filter(Boolean),
-    }).data
-
-    // add file data
-    if (uploadedFiles.file)
+    const files = []
+    for (const [key, file] of Object.entries(uploadedFiles))
     {
-      await addFileData({
-        file: uploadedFiles.file,
-        module: tables.asset,
-        module_id: assetId,
-        mode: fileTypes.main,
-      })
-    }
-    if (uploadedFiles.coverOrigin)
-    {
-      await addFileData({
-        file: uploadedFiles.coverOrigin,
-        module: tables.asset,
-        module_id: assetId,
-        mode: fileTypes.coverOrigin,
-      })
-    }
-    if (uploadedFiles.coverCreate)
-    {
-      await addFileData({
-        file: uploadedFiles.coverCreate,
-        module: tables.asset,
-        module_id: assetId,
-        mode: fileTypes.coverCreate,
-      })
+      const mode = key === 'file' ? fileTypes.main : fileTypes[key]
+      const meta = await getImageSize(file.path, file.mime)
+      files.push({ file, mode, meta })
     }
 
-    // add tags data
-    if (tags)
-    {
-      const _tags = tags.split(',')
-      if (pref.asset.limitTagCount < _tags.length)
+    const assetId = db.transaction(() => {
+      const id = addItem({
+        table: tables.asset,
+        values: [
+          title && { key: 'title', value: title },
+          description && { key: 'description', value: description },
+          { key: 'type', value: uploadedFiles.file?.mime || null },
+          { key: 'json', value: json },
+          { key: 'mode', value: mode },
+          { key: 'created_at', valueName: 'CURRENT_TIMESTAMP' },
+          { key: 'updated_at', valueName: 'CURRENT_TIMESTAMP' },
+        ].filter(Boolean),
+      }).data
+      for (const { file, mode, meta } of files)
       {
-        throw new ServiceError(`태그는 ${pref.asset.limitTagCount}개까지 등록할 수 있습니다.`, { status: 400 })
+        insertFileData({ file, module: tables.asset, module_id: id, mode }, meta)
       }
-      _tags.forEach(tag => addTagData(tag, assetId))
-    }
+      for (const tag of tagList) addTagData(tag, id)
+      return id
+    })()
+    uploadedFiles = {}
 
     // set response
     response = setResponse({

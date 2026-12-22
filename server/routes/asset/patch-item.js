@@ -12,7 +12,7 @@ import { checkAuthorization } from '@/libs/token.js'
 import { parseJSON, checkExistInObject, compareArrays } from '@/libs/objects.js'
 import { fileTypes } from '@/libs/assets.js'
 import { checkAssetMode } from './_lib.js'
-import { checkFile, changeFileData, removeFileData, removeJunkFiles, removeFile, getCachePath } from '../file/_lib.js'
+import { checkFile, changeFileData, removeFileData, removeJunkFiles } from '../file/_lib.js'
 import { addTagData, removeTagData, tagRegex } from '../tag/_lib.js'
 
 export default async (req, _ctx) => {
@@ -192,17 +192,7 @@ export default async (req, _ctx) => {
     }
 
     // update mode
-    if (mode) {
-      readyUpdate.mode = checkAssetMode(mode)
-      if (_files?.length > 0)
-      {
-        for (const _file of _files)
-        {
-          // remove cache
-          await removeFile(getCachePath(_file.id))
-        }
-      }
-    }
+    if (mode) readyUpdate.mode = checkAssetMode(mode)
 
     // update data
     if (checkExistInObject(readyUpdate, [ 'title', 'description', 'type', 'json', 'mode' ]))

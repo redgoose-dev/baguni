@@ -6,9 +6,7 @@
 
 import ServiceError from '../../classes/ServiceError.js'
 import { onRequest, onResponse, setResponse } from '../../libs/service.js'
-import { tables, getItem } from '../../libs/db.js'
-import { checkAuthorization } from '../../libs/token.js'
-import { ASSET_MODE } from '../asset/_lib.js'
+import { getAuthorizedFile } from './access.js'
 
 export default async (req, _ctx) => {
 
@@ -19,36 +17,7 @@ export default async (req, _ctx) => {
 
   try
   {
-    const id = Number(req.params.id)
-    if (!id) throw new ServiceError('ID 값이 없습니다.', { status: 404 })
-
-    // get data
-    const file = getItem({
-      table: tables.file,
-      where: 'id = $id',
-      values: { '$id': id },
-    }).data
-    if (!file)
-    {
-      throw new ServiceError('파일 데이터가 없습니다.', { status: 404 })
-    }
-
-    // get asset data
-    let asset
-    if (file.module === tables.asset)
-    {
-      asset = getItem({
-        table: tables.asset,
-        fields: [ 'id', 'mode' ],
-        where: `id = ${file.module_id}`,
-      }).data
-    }
-
-    // check auth
-    if (asset?.mode === ASSET_MODE.PRIVATE || !asset)
-    {
-      checkAuthorization(req)
-    }
+    const { file, cacheControl } = getAuthorizedFile(req)
 
     // set file
     const _file = Bun.file(file.path, { type: file.type })
@@ -66,6 +35,7 @@ export default async (req, _ctx) => {
     response = setResponse(buffer, 200, {
       headers: {
         'Content-Type': _file.type || 'application/octet-stream',
+        'Cache-Control': cacheControl,
         'Content-Disposition': `attachment; filename=${file.name}`,
         'Content-Length': String(file.size),
       },
