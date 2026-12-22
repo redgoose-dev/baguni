@@ -9,7 +9,6 @@
   "scripts": {
     "app:install": "bun run --bun resource/install.js",
     "app:uninstall": "bun run --bun resource/uninstall.js",
-    "app:migrate-indexes": "bun run --bun tmp/migrate-add-indexes.js",
     "dev": "NODE_ENV=development concurrently \"bun run --bun server/main.js\" \"bunx --bun vite\"",
     "dev:server": "bun run --bun server/main.js",
     "prebuild": "rm -rf ./dist",
@@ -21,7 +20,8 @@
     "build:test": "bun run build:server && bun run preview",
     "test": "bun test tests/",
     "build:server": "bun build ./server/main.js --compile --aot --compile-autoload-dotenv --aot-allow-code-from-disk --external sharp --define Bun.env.USE_BUILD=true --outfile ./dist/baguni",
-    "test:aot": "bun tests/aot-smoke.js"
+    "test:aot": "bun tests/aot-smoke.js",
+    "test:docker": "sh tests/docker-restart.sh"
   },
   "browserslist": [
     "> 1%",

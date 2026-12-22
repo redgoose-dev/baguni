@@ -63,17 +63,16 @@
             :total="data.total"
             :size="asset.indexSize"
             :range="asset.paginateSize"
-            @update:model-value="onChangePage"/>
+            @update:model-value="navigate($event)"/>
         </nav>
       </div>
       <div class="explorer__filter">
         <Filter
-          ref="_filter"
           :total="data.total"
           :q="queryParams.q"
-          @update-keyword="onFilterUpdateKeyword"
-          @update="onFilterUpdate"
-          @reset="onFilterReset"/>
+          @update-keyword="navigate(1, $event)"
+          @update="updateFilters()"
+          @reset="updateFilters(true)"/>
       </div>
     </div>
   </div>
@@ -94,11 +93,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { reactive, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { authStore, assetStore } from '../../store/index.js'
 import { request } from '../../libs/api.js'
-import { serialize } from '../../libs/strings.js'
+import { useAssetList } from './use-asset-list.js'
 import { dateFormat, getDateRangeForQuery } from '../../libs/dates.js'
 import { toast } from '../../modules/toast/index.js'
 import PageHeader from '../../components/content/page-header.vue'
@@ -115,17 +114,9 @@ const router = useRouter()
 const route = useRoute()
 const auth = authStore()
 const asset = assetStore()
-const _filter = ref()
-const data = reactive({
-  loading: true,
-  total: 0,
-  index: [],
-})
-const queryParams = reactive({
-  page: route.query?.page ? Number(route.query.page) : 1,
-  q: route.query?.q || '',
-})
-const runFetch = ref(true)
+const { queryParams, data, refresh, navigate, updateFilters } = useAssetList(
+  route, router, loadAssets, error => toast.add(error.message, 'error'),
+)
 const collection = reactive({
   assetId: undefined,
   open: false,
@@ -150,126 +141,43 @@ const $index = computed(() => {
   })
 })
 
-onMounted(() => fetch())
-watch(() => route.query, async (value, _oldValue) => {
-  let update = false
-  if (Number(value.page || 1) !== Number(queryParams.page || 1))
-  {
-    update = true
-    queryParams.page = Number(value.page)
-  }
-  if (String(value.q || '') !== String(queryParams.q || ''))
-  {
-    update = true
-    queryParams.q = value.q || ''
-    _filter.value.updateSearchKeyword(queryParams.q)
-  }
-  if (update) await fetch()
-})
-
-async function fetch()
+async function loadAssets({ page, q })
 {
-  try
-  {
-    if (!runFetch.value) return
-    data.loading = true
-    let query = {
-      page: queryParams.page,
-      size: asset.indexSize,
-      order: asset.filter.order || undefined,
-      sort: asset.filter.sort || undefined,
-      date_start: asset.filter.dateStart,
-      date_end: asset.filter.dateEnd,
-      file_type: asset.filter.fileType,
-      tags: asset.filter.tags?.length > 0 ? asset.filter.tags.map(o => (o.id)).join(',') : undefined,
-      q: queryParams.q,
-    }
-    // filtering query
-    if (!(query.page > 1)) delete query.page
-    if (!query.q) delete query.q
-    if (!query.file_type || query.file_type === 'all') delete query.file_type
-    if (!query.order || query.order === 'id') delete query.order
-    if (!query.sort || query.sort === 'desc') delete query.sort
-    if (!query.size || query.size === 24) delete query.size
-    const dateRange = getDateRangeForQuery(query.date_start, query.date_end)
-    if (dateRange)
-    {
-      query.date_start = dateRange.date_start
-      query.date_end = dateRange.date_end
-    }
-    else
-    {
-      delete query.date_start
-      delete query.date_end
-    }
-    // request api
-    const res = await request(`/asset/`, {
-      method: 'get',
-      query,
-    })
-    // response data
-    if (res?.data)
-    {
-      const { total, index } = res?.data
-      data.total = total
-      data.index = index
-    }
-    else
-    {
-      data.total = 0
-      data.index = []
-    }
-    data.loading = false
-  }
-  catch (e)
-  {
-    toast.add(e.message, 'error').then()
-    data.loading = false
-  }
-}
-
-async function onChangePage(page)
-{
-  let { query } = route
-  let newQuery = {
-    ...query,
+  const query = {
     page,
-  }
-  if (newQuery.page === 1) delete newQuery.page
-  await router.push(`./${serialize(newQuery, true)}`)
-}
-
-async function onFilterUpdate()
-{
-  runFetch.value = false
-  await onChangePage(1)
-  runFetch.value = true
-  await fetch()
-}
-async function onFilterUpdateKeyword(q)
-{
-  let { query } = route
-  let newQuery = {
-    ...query,
-    page: undefined,
+    size: asset.indexSize,
+    order: asset.filter.order || undefined,
+    sort: asset.filter.sort || undefined,
+    date_start: asset.filter.dateStart,
+    date_end: asset.filter.dateEnd,
+    file_type: asset.filter.fileType,
+    tags: asset.filter.tags?.length > 0 ? asset.filter.tags.map(o => (o.id)).join(',') : undefined,
     q,
   }
-  await router.push(`./${serialize(newQuery, true)}`)
-}
-async function onFilterReset()
-{
-  let { query } = route
-  let newQuery = {
-    ...query,
-    page: 1,
-    q: '',
+  // filtering query
+  if (!(query.page > 1)) delete query.page
+  if (!query.q) delete query.q
+  if (!query.file_type || query.file_type === 'all') delete query.file_type
+  if (!query.order || query.order === 'id') delete query.order
+  if (!query.sort || query.sort === 'desc') delete query.sort
+  if (!query.size || query.size === 24) delete query.size
+  const dateRange = getDateRangeForQuery(query.date_start, query.date_end)
+  if (dateRange)
+  {
+    query.date_start = dateRange.date_start
+    query.date_end = dateRange.date_end
   }
-  if (newQuery.page === 1) delete newQuery.page
-  queryParams.page = 1
-  runFetch.value = false
-  await router.push(`./${serialize(newQuery, true)}`)
-  runFetch.value = true
-  await fetch()
+  else
+  {
+    delete query.date_start
+    delete query.date_end
+  }
+  // request api
+  const res = await request(`/asset/`, {
+    method: 'get',
+    query,
+  })
+  return res?.data
 }
 
 async function onClickRemove(id)
@@ -277,7 +185,7 @@ async function onClickRemove(id)
   if (!confirm('정말로 에셋을 삭제할까요? 삭제하면 다시 복구할 수 없습니다.')) return
   await request(`/asset/${id}/`, { method: 'delete' })
   toast.add('에셋을 삭제했습니다.', 'success').then()
-  await fetch()
+  await refresh()
 }
 
 function onClickManageCollection(assetId)

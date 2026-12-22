@@ -173,7 +173,7 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, watch } from 'vue'
 import { authStore, assetStore } from '../../../store/index.js'
 import { findObjectByKey } from '../../../libs/objects.js'
 import ButtonBasic from '../../../components/buttons/button-basic.vue'
@@ -198,9 +198,7 @@ const fields = reactive({
 const openSelectTags = ref(false)
 const fileTypes = ref(auth.user?.json?.asset?.file_types || { image: '이미지' })
 
-defineExpose({
-  updateSearchKeyword: (q) => { fields.q = q },
-})
+watch(() => props.q, q => { fields.q = q })
 
 function onReset()
 {

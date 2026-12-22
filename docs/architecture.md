@@ -26,6 +26,8 @@ JavaScript ESM 프로젝트이며 Node 대신 Bun 런타임이 필요합니다. 
 
 ## 목록 탐색
 
+[에셋 목록 상태](../client/pages/asset/use-asset-list.js)는 URL의 page와 q를 읽습니다. 페이지가 없거나 유효한 양의 정수가 아니면 1을 사용합니다. 검색과 필터 변경은 첫 페이지로 이동합니다. 요청이 겹치면 가장 최근 요청만 목록, 로딩 상태와 오류 알림을 갱신합니다.
+
 [에셋 목록](../client/pages/asset/index.vue)은 `asset.paginateSize`를 묶음 크기로 전달합니다. 공통 페이지 이동은 [paginate.vue](../client/components/navigation/paginate.vue)에서 확인합니다. 페이지 번호는 1부터, 묶음 번호는 0부터 시작합니다. 이전 묶음 버튼은 앞 묶음의 마지막 페이지로, 다음 묶음 버튼은 뒤 묶음의 첫 페이지로 이동합니다.
 
 ## 요청과 연결 수명
