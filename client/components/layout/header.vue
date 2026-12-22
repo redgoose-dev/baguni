@@ -92,6 +92,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { toast } from '../../modules/toast/index.js'
 import { authStore } from '../../store/index.js'
 import ButtonBasic from '../buttons/button-basic.vue'
 import Dropdown from '../navigation/dropdown.vue'
@@ -108,7 +109,7 @@ const $isLogin = computed(() => (!!auth.account?.id))
 const $activeMenuItem = computed(() => (route.meta?.active))
 const $useGuide = computed(() => (DEV))
 
-function onSelectProfileDropdown({ key })
+async function onSelectProfileDropdown({ key })
 {
   switch (key)
   {
@@ -123,8 +124,17 @@ function onSelectProfileDropdown({ key })
       break
     case 'logout':
       if (!confirm('정말로 로그아웃 할까요?')) return
-      auth.logout().then(() => router.replace('/login/'))
-      break
+      $profileDropdown.value.close()
+      try
+      {
+        await auth.logout()
+        location.replace('/login/')
+      }
+      catch
+      {
+        toast.add('로그아웃하지 못했습니다. 다시 시도해 주세요.', 'error')
+      }
+      return
   }
   $profileDropdown.value.close()
 }

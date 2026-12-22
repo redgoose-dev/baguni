@@ -4,6 +4,7 @@
  * 토큰목록
  */
 
+import { listOrder } from '@/libs/list.js'
 import ServiceError from '@/classes/ServiceError.js'
 import { pref } from '@/classes/Preference.js'
 import { getQuery } from '@/libs/server.js'
@@ -34,12 +35,14 @@ export default async (req, _ctx) => {
     // 키워드 검색
     if (q)
     {
-      where += ` AND (${tables.tokens}.name like '%' || $q || '%')`
+      where = `(${tables.tokens}.name like '%' || $q || '%')`
       values['$q'] = q
     }
 
     // 기본적인 쿼리 만들기
     fields.push(`${tables.tokens}.*`)
+
+    const ordering = listOrder(tables.tokens, order, sort)
 
     // get total
     const total = getCount({
@@ -63,8 +66,7 @@ export default async (req, _ctx) => {
       table: tables.tokens,
       fields,
       where,
-      order: Boolean(order || sort) ? order : 'id',
-      sort: Boolean(order || sort) ? sort : 'desc',
+      ...ordering,
       limit,
       values,
     }).data

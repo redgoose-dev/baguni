@@ -1,5 +1,5 @@
-import { afterAll, expect, test } from 'bun:test'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { afterAll, expect, spyOn, test } from 'bun:test'
+import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import sharp from 'sharp'
@@ -103,6 +103,58 @@ test('로그아웃 후에도 다른 사용자의 연결과 토큰은 유지된�
   expect((await request('/api/asset/')).status).toBe(200)
 })
 
+test('개발·운영 오류 응답과 정적 파일 읽기 실패의 본문을 보존한다', async () => {
+  const statics = (await import('../server/routes/etc/statics.js')).default
+  const { onResponse } = await import('../server/libs/service.js')
+  const req = new Request(base + '/missing.js')
+  const log = spyOn(console, 'error').mockImplementation(() => {})
+  const file = spyOn(Bun, 'file').mockImplementation(() => { throw new Error('read failed') })
+  try
+  {
+    for (const development of [true, false])
+    {
+      const response = await statics(req, { development })
+      expect(response.status).toBe(404)
+      expect(await response.text()).toBe('Page not found.')
+      const api = Response.json({ message: 'failed' }, { status: 400 })
+      await onResponse(req, api, { development })
+      expect(await api.json()).toEqual({ message: 'failed' })
+    }
+    expect(log).toHaveBeenCalled()
+  }
+  finally
+  {
+    file.mockRestore()
+    log.mockRestore()
+  }
+})
+
+test('동일 썸네일 변환은 공유하고 캐시 교체 실패 후 임시 파일을 정리한다', async () => {
+  const { resizeImage } = await import('../server/routes/file/get-item.js')
+  const file = { id: 100, path: join(directory, 'test.png') }
+  const source = Bun.file(file.path)
+  const resize = () => resizeImage(file, source, { w: '4' })
+  const first = resize()
+  expect(resize()).toBe(first)
+  await first
+  const folder = join(directory, 'cache/webp-v2/100')
+  const [name] = await readdir(folder)
+  const path = join(folder, name)
+  await rm(path)
+  await mkdir(path)
+  const log = spyOn(console, 'error').mockImplementation(() => {})
+  try
+  {
+    expect((await sharp(await resize()).metadata()).width).toBe(4)
+    expect(log).toHaveBeenCalled()
+    expect(await readdir(folder)).toEqual([name])
+  }
+  finally { log.mockRestore() }
+  await rm(path, { recursive: true })
+  await resize()
+  expect(await Bun.file(path).exists()).toBe(true)
+})
+
 test('다른 요청이 완료되어도 대기 중 요청의 연결을 유지하고 종료를 기다린다', async () => {
   const entered = Promise.withResolvers()
   const release = Promise.withResolvers()
@@ -111,6 +163,9 @@ test('다른 요청이 완료되어도 대기 중 요청의 연결을 유지하�
       const connection = database.db
       entered.resolve()
       await release.promise
+      const { resizeImage } = await import('../server/routes/file/get-item.js')
+      const path = join(directory, 'test.png')
+      await resizeImage({ id: 101, path }, Bun.file(path), { h: '5' })
       return Response.json({ same: database.db === connection, count: connection.query('SELECT COUNT(*) AS count FROM asset').get().count })
     },
     '/test/fast': async () => {
@@ -130,6 +185,9 @@ test('다른 요청이 완료되어도 대기 중 요청의 연결을 유지하�
     release.resolve()
     expect(await pending).toEqual({ same: true, count: 1 })
     await stopping
+    const cache = await readdir(join(directory, 'cache/webp-v2/101'))
+    expect(cache).toHaveLength(1)
+    expect(cache[0].endsWith('.webp')).toBe(true)
     expect(database.db).toBeUndefined()
     expect(() => original.query('SELECT 1').get()).toThrow()
   }

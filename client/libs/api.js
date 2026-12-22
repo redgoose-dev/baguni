@@ -2,6 +2,7 @@ import { ofetch } from 'ofetch'
 import { authStore } from '../store/index.js'
 
 let instance
+let refreshing
 
 export const apiPath = `/api`
 
@@ -16,10 +17,7 @@ function setup()
     {
       if (auth.token)
       {
-        options.headers = {
-          ...options.headers,
-          'Authorization': auth.token,
-        }
+        options.headers.set('Authorization', auth.token)
       }
     },
     onResponseError(ctx)
@@ -69,6 +67,23 @@ export function formData(src)
   return data
 }
 
+async function refreshSession(auth, token, error)
+{
+  const accountId = auth.account?.id
+  try
+  {
+    if (!(await auth.checkin(true)) || auth.account?.id !== accountId)
+    {
+      if (auth.token === token) auth.destroy()
+      throw error
+    }
+  }
+  finally
+  {
+    refreshing = undefined
+  }
+}
+
 /**
  * 요청 (request)
  * @param {string} url
@@ -81,30 +96,34 @@ export function formData(src)
  */
 export async function request(url, options = {})
 {
+  const auth = authStore()
+  if (refreshing) await refreshing
   if (!instance) setup()
-  const { method, query, body } = options
-  let _options = {
-    method,
-    query: filteringQuery(query),
-    body,
+  const token = auth.token
+  const accountId = auth.account?.id
+  const config = {
+    method: options.method,
+    query: filteringQuery(options.query),
+    body: options.body,
+    headers: options.headers || {},
   }
-  _options.headers = options.headers || {}
   try
   {
-    return await instance(url, _options)
+    return await instance(url, config)
   }
-  catch (e)
+  catch (error)
   {
-    const auth = authStore()
-    if (e.status === 401 && auth.token)
+    if (error.status !== 401 || !token || !auth.token || accountId !== auth.account?.id) throw error
+
+    // 늦게 도착한 401은 이미 갱신된 토큰을 사용한다.
+    if (auth.token === token)
     {
-      auth.destroy()
-      await auth.checkin()
-      return await instance(url, _options)
+      refreshing ??= refreshSession(auth, token, error)
+      await refreshing
     }
-    else
-    {
-      throw e
-    }
+    if (!auth.token || accountId !== auth.account?.id) throw error
+    if (!instance) setup()
+    // 재시도 실패는 호출자에게 그대로 전달한다.
+    return instance(url, config)
   }
 }

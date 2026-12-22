@@ -4,6 +4,7 @@
  * 컬렉션 / 에셋 목록
  */
 
+import { listOrder } from '@/libs/list.js'
 import ServiceError from '@/classes/ServiceError.js'
 import { pref } from '@/classes/Preference.js'
 import { getQuery } from '@/libs/server.js'
@@ -47,6 +48,8 @@ export default async (req, _ctx) => {
       `LEFT JOIN ${tables.file} f_cover ON (f_cover.module = '${tables.asset}' AND f_cover.module_id = ${tables.asset}.id AND f_cover.mode = '${fileTypes.coverCreate}')`,
     ]
 
+    const ordering = listOrder(tables.asset, order, sort)
+
     // get total (WHERE IN으로 집계, file JOIN 불필요)
     total = getCount({
       table: tables.asset,
@@ -69,8 +72,7 @@ export default async (req, _ctx) => {
       fields,
       join,
       where,
-      order,
-      sort,
+      ...ordering,
       limit,
       values,
     })

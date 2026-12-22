@@ -41,17 +41,20 @@ export const authStore = defineStore('auth', {
     /**
      * checkin
      * 처음 접속할때 인증검사를 하면서 계정 정보와 엑세스토큰을 가져온다.
-     * @return {Promise}
+     * @param {boolean} force 401 응답 후 기존 상태와 무관하게 세션을 확인한다.
+     * @return {Promise<boolean>}
      */
-    async checkin()
+    async checkin(force = false)
     {
       try
       {
-        if (this.token && this.account?.id) return true
+        if (!force && this.token && this.account?.id) return true
+        const previous = this.token
         const res = await ofetch(`${apiPath}/check/`, {
           method: 'post',
           responseType: 'json',
         })
+        if (previous !== this.token) return Boolean(this.token)
         if (!res?.data) throw new Error('no data')
         this.setup(res.data)
         return true
@@ -77,8 +80,8 @@ export const authStore = defineStore('auth', {
     },
     async logout()
     {
-      request('/logout/', { method: 'post' }).then()
-      location.href = '/login/'
+      await request('/logout/', { method: 'post' })
+      this.destroy()
     },
     async update(op = {})
     {

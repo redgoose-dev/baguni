@@ -48,11 +48,11 @@ export async function onResponse(req, res, _ctx)
 {
   if (!res.ok && _ctx.development)
   {
-    const content = await res.text()
+    const content = await res.clone().text()
     printError({
       code: res?.status || 500,
       message: res?.statusText || content || 'Unknown Error',
-      url: `${req.method} ${req.url}`,
+      url: `${req.method} ${new URL(req.url).pathname}`,
       err: req.err,
     })
   }

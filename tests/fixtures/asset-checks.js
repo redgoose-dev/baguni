@@ -59,6 +59,40 @@ export async function checkAssets({ directory, base, authorization })
     assert.equal(cached.filter(path => path.endsWith('.webp')).length, 2)
     assert.ok(!cached.some(path => path.endsWith('.json')))
 
+    const filtered = await fetch(base + '/api/asset/?file_type=image/png&tags=1,2&order=id&sort=asc&size=1', { headers })
+    assert.equal(filtered.status, 200)
+    const { data } = await filtered.json()
+    assert.equal(data.total, 2)
+    assert.deepEqual(data.index.map(item => item.id), [1])
+    const single = await fetch(base + '/api/asset/?tags=2&file_type=image&order=title', { headers })
+    assert.equal((await single.json()).data.total, 1)
+    for (const route of ['asset', 'asset/1/file-body', 'collection', 'collection/1/asset', 'token'])
+    {
+      for (const query of ['order=unknown', 'sort=sideways'])
+      {
+        const response = await fetch(`${base}/api/${route}/?${query}`, { headers })
+        assert.equal(response.status, 400, route + query)
+        assert.ok(await response.text())
+      }
+    }
+    for (const query of ['tags=1,,2', 'tags=-1', 'tags=1.5', 'file_type=bad%20type'])
+    {
+      assert.equal((await fetch(base + '/api/asset/?' + query, { headers })).status, 400)
+    }
+    for (const query of ['w=0', 'w=', 'w=1.5', 'w=8193', 'h=-1', 'w=5000&h=5000',
+      'w=5000', 'w=5000&h=1&t=outside', 'w=2&q=101', 'w=2&q=0', 'w=2&t=unknown'])
+    {
+      const response = await fetch(base + '/file/1/?' + query)
+      assert.equal(response.status, 400, query)
+      assert.ok(await response.text())
+    }
+    const concurrent = await Promise.all(Array.from({ length: 6 }, async () => {
+      const response = await fetch(base + '/file/1/?w=3')
+      assert.equal(response.status, 200)
+      return response.bytes()
+    }))
+    for (const image of concurrent) assert.deepEqual(image, concurrent[0])
+
     const before = await snapshot()
     assert.equal((await upload(images[0], 'a,b,c,d,e,f', true)).status, 400)
     assert.deepEqual(await snapshot(), before)

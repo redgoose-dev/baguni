@@ -27,7 +27,7 @@ export default async (req, _ctx) => {
     // check ignore paths
     if (checkingIgnorePath(ignorePaths, url.pathname))
     {
-      return new Response('', {
+      return new Response(null, {
         status: 204,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       })
@@ -78,7 +78,7 @@ export default async (req, _ctx) => {
   }
   catch (_e)
   {
-    setResponse('Page not found.', 404)
+    response = setResponse('Page not found.', 404)
   }
 
   // trigger response event

@@ -5,6 +5,7 @@
  * 에셋 바디용 파일 데이터 가져오기
  */
 
+import { listOrder, fileTypePattern } from '@/libs/list.js'
 import ServiceError from '@/classes/ServiceError.js'
 import { getQuery } from '@/libs/server.js'
 import { onRequest, onResponse, setResponse } from '@/libs/service.js'
@@ -37,14 +38,21 @@ export default async (req, _ctx) => {
 
     // 기본적인 쿼리 만들기
     where += ` AND module LIKE '${tables.asset}'`
-    where += ` AND module_id = ${id}`
+    where += ' AND module_id = $id'
+    values.$id = id
     where += ` AND mode LIKE '${fileTypes.body}'`
 
     // 파일의 타입 (type 필드에서 키워드 검색)
-    if (file_type) where += ` AND type LIKE '%${file_type}%'`
+    if (file_type !== undefined)
+    {
+      where += ' AND type LIKE $fileType'
+      values.$fileType = fileTypePattern(file_type)
+    }
 
     // repair where
     where = where.trim().replace(/^AND|OR/, ' ')
+
+    const ordering = listOrder(tables.file, order, sort)
 
     // get total
     total = getCount({
@@ -66,8 +74,7 @@ export default async (req, _ctx) => {
       fields,
       join,
       where,
-      order: Boolean(order || sort) ? order : 'id',
-      sort: Boolean(order || sort) ? sort : 'desc',
+      ...ordering,
       values,
     }).data
     if (index?.length > 0)

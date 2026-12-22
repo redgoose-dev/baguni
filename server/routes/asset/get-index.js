@@ -4,6 +4,7 @@
  * 에셋목록
  */
 
+import { listOrder, fileTypePattern, tagParams } from '@/libs/list.js'
 import ServiceError from '@/classes/ServiceError.js'
 import { pref } from '@/classes/Preference.js'
 import { getQuery } from '@/libs/server.js'
@@ -49,19 +50,16 @@ export default async (req, _ctx) => {
     join.push(`LEFT JOIN ${tables.file} f_cover ON (f_cover.module = '${tables.asset}' AND f_cover.module_id = ${tables.asset}.id AND f_cover.mode = '${fileTypes.coverCreate}')`)
 
     // 파일의 타입 (file.type 필드에서 키워드 검색)
-    if (file_type)
+    if (file_type !== undefined)
     {
-      join.push(`JOIN ${tables.file} ON (${tables.asset}.id = ${tables.file}.module_id AND ${tables.file}.mode LIKE '${fileTypes.main}' AND ${tables.file}.type LIKE '%${file_type}%')`)
+      where += ' AND f_main.type LIKE $fileType'
+      values.$fileType = fileTypePattern(file_type)
     }
 
-    // 태그
-    if (tags)
+    if (tags !== undefined)
     {
-      const _tags = tags.split(',').filter(Boolean).join(',')
-      if (_tags)
-      {
-        where += `AND ${tables.asset}.id IN (select ${tables.mapAssetTag}.asset FROM ${tables.mapAssetTag} WHERE ${tables.mapAssetTag}.tag IN (${tags}))`
-      }
+      const params = tagParams(tags, values)
+      where += ` AND ${tables.asset}.id IN (SELECT asset FROM ${tables.mapAssetTag} WHERE tag IN (${params}))`
     }
 
     // 날짜 범위
@@ -73,10 +71,13 @@ export default async (req, _ctx) => {
     }
 
     // repair where
-    where = where.trim().replace(/^AND|OR/, ' ')
+    where = where.trim().replace(/^AND /, '')
+
+    const ordering = listOrder(tables.asset, order, sort)
 
     // get total
     const total = getCount({
+      fields: `COUNT(DISTINCT ${tables.asset}.id) AS count`,
       table: tables.asset,
       join,
       where,
@@ -100,8 +101,7 @@ export default async (req, _ctx) => {
       fields,
       join,
       where,
-      order: Boolean(order || sort) ? order : 'id',
-      sort: Boolean(order || sort) ? sort : 'desc',
+      ...ordering,
       limit,
       values,
     }).data

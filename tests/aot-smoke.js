@@ -46,9 +46,13 @@ try
   credentials.set('id', 'aottest')
   credentials.set('password', password)
   const login = await request('/api/login/', { method: 'POST', body: credentials })
+  const cookie = login.headers.getSetCookie().map(value => value.split(';')[0]).join('; ')
+  const checkSession = () => fetch(base + '/api/check/', { method: 'POST', headers: { cookie } })
+  assert.equal((await checkSession()).status, 200)
   const authorization = (await login.json()).data.accessToken
   assert.ok(authorization)
   await checkAssets({ directory, base, authorization })
+  assert.equal((await checkSession()).status, 401)
   server.kill('SIGTERM')
   assert.equal(await server.exited, 0)
   console.log(source ? 'Source OK' : 'AOT OK', process.platform, process.arch, Bun.version, sharp.versions.sharp)

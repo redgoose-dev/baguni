@@ -4,6 +4,7 @@
  * 컬렉션 목록
  */
 
+import { listOrder } from '@/libs/list.js'
 import ServiceError from '@/classes/ServiceError.js'
 import { getQuery } from '@/libs/server.js'
 import { onRequest, onResponse, setResponse } from '@/libs/service.js'
@@ -46,6 +47,8 @@ export default async (req, _ctx) => {
     // repair where
     where = where.trim().replace(/^AND|OR/, ' ')
 
+    const ordering = listOrder(tables.collection, order, sort)
+
     // get total
     total = getCount({
       table: tables.collection,
@@ -66,8 +69,7 @@ export default async (req, _ctx) => {
       fields,
       join,
       where,
-      order,
-      sort,
+      ...ordering,
       values,
       debug: false,
     })

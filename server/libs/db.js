@@ -1,3 +1,4 @@
+import { listOrder } from './list.js'
 import { Database } from 'bun:sqlite'
 import { removeUndefinedValueKey } from './objects.js'
 
@@ -78,8 +79,12 @@ export function getItems(options = {})
   const field = fields?.length ? fields.join(',') : '*'
   let _prefix = prefix || ''
   let _where = where ? `WHERE ${where}` : ''
-  let _order = order ? `ORDER BY ${order} ${sort || 'desc'}` : ''
-  _order = (!order && sort) ? `ORDER BY id ${sort}` : _order
+  let _order = ''
+  if (order !== undefined || sort !== undefined)
+  {
+    const column = listOrder(table, order, sort)
+    _order = `ORDER BY ${table}.${column.order} ${column.sort}`
+  }
   let _limit = limit || ''
   const sql = optimiseSql(`SELECT ${_prefix} ${field} FROM ${table} ${parseJoin(join)} ${_where} ${_order} ${_limit}`)
   if (debug) console.warn('getItems():', sql)
