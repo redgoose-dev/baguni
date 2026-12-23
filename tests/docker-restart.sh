@@ -13,15 +13,23 @@ trap 'exit 1' INT TERM
 for arch in arm64 amd64; do
   image="baguni:restart-$arch"
   docker build --platform "linux/$arch" -t "$image" .
+  runner="baguni:tests-$arch"
+  docker build --target test --platform "linux/$arch" -t "$runner" .
   docker run --rm --platform "linux/$arch" --network none \
-    -v "$PWD/tests:/app/tests:ro" "$image" bun run test:aot
+    -v "$PWD/tests:/app/tests:ro" "$runner"
 
   volume=$(docker volume create)
   container=$(docker run -d --platform "linux/$arch" --network none \
-    -v "$volume:/app/data" -v "$PWD/tests:/app/tests:ro" "$image")
-  docker exec "$container" bun tests/fixtures/docker-volume.js prepare
-  docker restart "$container" >/dev/null
-  docker exec "$container" bun tests/fixtures/docker-volume.js verify
+    -v "$volume:/app/data" "$image")
+  password=$(bun -e 'console.log(crypto.randomUUID())')
+  docker exec "$container" ./dist/baguni install --id restart --name Test \
+    --email test@example.com --password "$password"
+  for phase in prepare verify; do
+    if [ "$phase" = verify ]; then docker restart "$container" >/dev/null; fi
+    docker run --rm --platform "linux/$arch" --network "container:$container" \
+      -v "$PWD/tests:/app/tests:ro" -e TEST_PASSWORD="$password" \
+      "$runner" tests/fixtures/docker-volume.js "$phase"
+  done
   docker stop "$container" >/dev/null
   test "$(docker inspect -f '{{.State.ExitCode}}' "$container")" = 0
   cleanup

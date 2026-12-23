@@ -6,7 +6,6 @@
       "name": "baguni",
       "dependencies": {
         "@simplewebauthn/server": "^14.2.1",
-        "@types/bun": "^1.5.0",
         "bcryptjs": "^3.0.3",
         "image-size": "^2.4.0",
         "jsonwebtoken": "^9.0.3",
@@ -17,6 +16,7 @@
         "@lucide/vue": "^1.95.0",
         "@redgoose/json-editor": "^1.3.0",
         "@simplewebauthn/browser": "^14.2.0",
+        "@types/bun": "^1.5.0",
         "@vitejs/plugin-vue": "^6.1.2",
         "concurrently": "^10.1.0",
         "image-resize": "^1.5.0",

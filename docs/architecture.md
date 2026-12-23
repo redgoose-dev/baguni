@@ -19,6 +19,7 @@
 | `server/classes/Preference.js` | data/preference.json 로드·갱신, 설치 상태 |
 | `server/libs/token.js`, `cookie.js` | JWT, 저장된 토큰 검사, 쿠키 |
 | `server/routes/file/_lib.js` | 파일 업로드·삭제·메타데이터·캐시 보조 함수 |
+| `server/cli.js` | AOT 실행 파일에서 serve, install, uninstall 명령 선택 |
 | `resource/install.js`, `seed.sql` | 관리자 생성, 디렉토리·DB·설정 초기화 |
 | `package.json`의 `build:server`, `vite.config.js` | Bun AOT 실행 파일 및 Vite 클라이언트 빌드 |
 

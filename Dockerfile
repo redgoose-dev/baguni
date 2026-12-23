@@ -16,16 +16,24 @@ RUN bun install --production --frozen-lockfile
 
 FROM production AS server
 COPY server ./server
-COPY resource/seed.sql ./resource/seed.sql
+COPY resource ./resource
 COPY jsconfig.json ./
 RUN bun run build:server
 
-FROM oven/bun:${IMAGE_TAG}
+FROM gcr.io/distroless/cc-debian13@sha256:d3060f1f46d2e4b2e11b5dfc1244df4402ec9f3e3cc2ecca5eae6bd1ee76890a AS runtime
 WORKDIR /app
 COPY --from=production /app/node_modules ./node_modules
 COPY --from=server /app/dist/baguni ./dist/baguni
 COPY --from=client /app/dist/public ./dist/public
-COPY resource ./resource
-COPY .env package.json jsconfig.json ./
+COPY .env ./
 EXPOSE 80
-CMD ["./dist/baguni"]
+ENTRYPOINT ["/app/dist/baguni"]
+CMD ["serve"]
+
+# Only the test runner needs a separate Bun executable.
+FROM runtime AS test
+COPY --from=production /usr/local/bin/bun /usr/local/bin/bun
+ENTRYPOINT ["/usr/local/bin/bun"]
+CMD ["tests/aot-smoke.js"]
+
+FROM runtime AS release

@@ -12,7 +12,28 @@ let server
 try
 {
   const password = crypto.randomUUID()
-  const installer = Bun.spawn([process.execPath, 'resource/install.js',
+  if (!source)
+  {
+    // 대화형 설치와 삭제는 서버가 쓰는 데이터와 분리한 임시 경로에서만 검사한다.
+    const scratch = join(root, 'interactive')
+    const run = (command, input) => {
+      const result = Bun.spawnSync(['./dist/baguni', command], {
+        env: { ...process.env, DATA_PATH: scratch },
+        stdin: Buffer.from(input),
+        timeout: 10000,
+      })
+      assert.equal(result.exitCode, 0, result.stderr.toString())
+    }
+    run('install', `y\ncliuser\ncli@example.com\nTester\n${password}\n`)
+    const installed = () => Bun.file(join(scratch, 'db.sqlite')).exists()
+    assert.ok(await installed())
+    run('uninstall', 'n\n')
+    assert.ok(await installed())
+    run('uninstall', 'y\n')
+    assert.equal(await installed(), false)
+  }
+  const install = source ? [process.execPath, 'resource/install.js'] : ['./dist/baguni', 'install']
+  const installer = Bun.spawn([...install,
     '--id', 'aottest', '--name', 'Test', '--email', 'test@example.com', '--password', password,
   ], { env: { ...process.env, DATA_PATH: directory }, stdout: 'ignore', stderr: 'inherit' })
   assert.equal(await installer.exited, 0)

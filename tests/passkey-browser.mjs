@@ -22,7 +22,7 @@ try
     URL_PATH: origin, PASSKEY_ORIGIN: origin, COOKIE_DOMAIN: 'localhost', NODE_ENV: 'production',
   }
   const password = crypto.randomUUID()
-  const install = ['resource/install.js', '--id', 'passkeytest', '--name', 'Test',
+  const install = ['install', '--id', 'passkeytest', '--name', 'Test',
     '--email', 'test@example.com', '--password', password]
   const arch = process.argv[2]
   if (arch)
@@ -31,11 +31,11 @@ try
     container = execFileSync('docker', ['run', '-d', '--rm', '--platform', 'linux/' + arch,
       '-p', `127.0.0.1:${port}:80`, '--tmpfs', '/app/data', '-e', 'URL_PATH=' + origin,
       'baguni:restart-' + arch], { encoding: 'utf8' }).trim()
-    execFileSync('docker', ['exec', container, 'bun', ...install], { stdio: 'ignore' })
+    execFileSync('docker', ['exec', container, './dist/baguni', ...install], { stdio: 'ignore' })
   }
   else
   {
-    execFileSync('bun', install, { env, stdio: 'ignore' })
+    execFileSync('./dist/baguni', install, { env, stdio: 'ignore' })
     server = spawn('./dist/baguni', [], { env, stdio: ['ignore', 'pipe', 'inherit'] })
     await once(server.stdout, 'data', { signal: AbortSignal.timeout(15000) })
     server.stdout.resume()

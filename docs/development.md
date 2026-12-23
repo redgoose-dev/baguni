@@ -45,7 +45,7 @@ bun run dev
 
 ## 배포와 백업
 
-Dockerfile은 oven/bun 이미지에서 빌드하고 production dependencies, dist, resource, .env, package.json, jsconfig.json만 런타임 이미지에 복사합니다. `tests/`, `docs/`는 빌드 컨텍스트에서 제외합니다. 컨테이너의 `/app/data`, `/app/.env.local`을 지속 저장하고 실제 서비스 도메인과 쿠키 도메인을 맞춥니다. 이미지 갱신 시 대상 아키텍처별로 네이티브 Sharp 호환성을 확인합니다.
+Dockerfile은 oven/bun으로 빌드하고 Distroless CC Debian 13에 운영 의존성, dist/baguni, dist/public, .env를 배치합니다. 컨테이너에 셸이나 별도 Bun CLI가 없습니다. 빈 볼륨의 최초 설치는 `docker exec -it baguni /app/dist/baguni install`로 진행합니다. `tests/`, `docs/`는 빌드 컨텍스트에서 제외합니다. 컨테이너의 `/app/data`, `/app/.env.local`을 지속 저장하고 실제 서비스 도메인과 쿠키 도메인을 맞춥니다. 이미지 갱신 시 대상 아키텍처별로 네이티브 Sharp 호환성을 확인합니다.
 
 연결을 유지하므로 실행 중 DB 파일을 교체·삭제하지 않습니다. 서버를 SIGTERM으로 정상 종료하고 DB·preference·업로드를 함께 백업·복원합니다. WAL 사용 중 실행 상태의 db.sqlite만 복사하면 최신 쓰기를 빠뜨릴 수 있으므로 온라인 백업은 SQLite 백업 방법을 별도 사용합니다. 강제 종료와 장시간 업로드가 겹치지 않도록 배포 종료 유예 시간을 설정합니다.
 

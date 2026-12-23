@@ -2,14 +2,14 @@ import { rm, mkdir, exists } from 'node:fs/promises'
 import { Database } from 'bun:sqlite'
 import { randomBytes } from 'node:crypto'
 import minimist from 'minimist'
+import seed from './seed.sql' with { type: 'text' }
+import defaults from './preference.json'
 import { message, prompt, hashPassword, verifyEmail, verifyId } from './libs.js'
 
 const { DATA_PATH } = Bun.env
 const argv = minimist(process.argv.slice(2))
 const paths = {
-  seedDb: `./resource/seed.sql`,
   db: `${DATA_PATH}/db.sqlite`,
-  preference: './resource/preference.json',
 }
 const pathList = [
   `${DATA_PATH}/origin`,
@@ -151,14 +151,13 @@ async function createDatabase()
     db = new Database(paths.db, {
       create: true,
     })
-    const seed = await Bun.file(paths.seedDb).text()
     db.transaction(() => db.exec(seed))()
     message('run', 'Create database.')
   }
   catch (e)
   {
     message('error', e.message)
-    process.exit()
+    process.exit(1)
   }
 }
 
@@ -181,7 +180,7 @@ async function addAccount(user)
   {
     message('error', e.message)
     db.close()
-    process.exit()
+    process.exit(1)
   }
   message('run', `You've entered your admin information.`)
 }
@@ -190,8 +189,7 @@ async function setupPreference()
 {
   try
   {
-    const file = Bun.file(paths.preference)
-    const pref = await file.json()
+    const pref = { ...defaults }
     pref._token = {
       accessSecret: randomBytes(16).toString('hex'),
       accessExpires: '7h',
@@ -204,7 +202,7 @@ async function setupPreference()
   catch (e)
   {
     message('error', e.message)
-    process.exit()
+    process.exit(1)
   }
 }
 

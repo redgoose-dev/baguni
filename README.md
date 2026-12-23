@@ -70,6 +70,8 @@ bun run preview
 `바구니`는 도커 이미지로 만들어져 있어서 곧바로 컨테이너를 띄울 수 있습니다.  
 도커 이미지 주소는 https://hub.docker.com/r/redgoose/baguni 입니다.
 
+현재 소스의 경량 이미지를 사용하려면 `docker build -t baguni:local .`로 빌드하고 아래 예시의 `redgoose/baguni:latest`를 `baguni:local`로 바꾸세요.
+
 먼저 현재 디렉터리에 `data/`와 설정 파일 `.env.docker`를 준비하세요. 아래 예시는 컨테이너 내부의 기본 포트 80과 데이터 경로 `/app/data`를 사용합니다.
 
 ```shell
@@ -81,7 +83,13 @@ docker run \
   redgoose/baguni:latest
 ```
 
-이미지 빌드 단계에서 만든 AOT 실행 파일을 컨테이너 시작 시 실행합니다. 빈 볼륨으로 처음 시작한 경우 `docker exec -it baguni bun run app:install`로 관리자와 DB를 생성하세요. 데이터는 호스트의 `./data`에 유지됩니다.
+현재 소스의 경량 이미지는 서버와 설치 도구를 하나의 실행 파일로 제공합니다. **빈 볼륨으로 처음 시작할 때만** 다음 명령으로 관리자와 DB를 생성하세요.
+
+```shell
+docker exec -it baguni /app/dist/baguni install
+```
+
+기존 설치를 업데이트할 때는 데이터와 설정 마운트를 유지하세요. 예전 Bun 기반 이미지의 설치 명령은 `docker exec -it baguni bun run app:install`입니다. [AOT 운영 문서](docs/bun-aot.md)에서 차이와 검증 방법을 확인할 수 있습니다.
 
 docker-compose.yml 파일의 모습은 다음과 같습니다.
 
