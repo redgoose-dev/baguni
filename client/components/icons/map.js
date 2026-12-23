@@ -24,6 +24,7 @@ const icons = {
   'crop': lucide.Crop,
   'download': lucide.Download,
   'ellipsis': lucide.Ellipsis,
+  'fingerprint': lucide.FingerprintPattern,
   'edit': lucide.Edit,
   'external-link': lucide.ExternalLink,
   'file': lucide.File,

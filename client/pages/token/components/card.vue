@@ -29,8 +29,16 @@
     </dl>
   </div>
   <aside class="side">
-    <Tag v-if="_used" label="사용중" :fill="true" color="key-3"/>
-    <Tag v-else-if="!_expired" label="만료" :fill="false" color="weak"/>
+    <Tag
+      v-if="_used"
+      label="사용중"
+      :fill="true"
+      color="key-3"/>
+    <Tag
+      v-else-if="!_expired"
+      label="만료"
+      :fill="false"
+      color="weak"/>
     <ButtonBasic
       v-else
       type="button"

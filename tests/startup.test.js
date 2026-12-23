@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-test.each(['install', 'listen-failure', 'invalid-db'])('시작 경계 조건: %s', async scenario => {
+test.each(['install', 'passkey-upgrade', 'listen-failure', 'invalid-db'])('시작 경계 조건: %s', async scenario => {
   const child = Bun.spawn([process.execPath, 'tests/fixtures/startup-scenario.js', scenario], { stdout: 'pipe', stderr: 'pipe' })
   const timer = setTimeout(() => child.kill('SIGKILL'), 4000)
   try

@@ -18,7 +18,7 @@
 
 ## 기존 설치의 인덱스 확인
 
-신규 설치 기준인 [seed.sql](../resource/seed.sql)은 조회용 인덱스 7개를 생성합니다. 기존 설치에서는 SQLite의 `PRAGMA index_list`와 `PRAGMA index_xinfo`로 대상 테이블, 열 순서와 정렬 방향을 비교합니다. 정의가 일치하면 별도 작업이 필요 없습니다. 기존 DB에 seed 전체를 실행하지 않습니다.
+신규 설치 기준인 [seed.sql](../resource/seed.sql)은 에셋·컬렉션·파일·태그 조회용 인덱스 7개와 패스키용 인덱스 1개를 생성합니다. 기존 설치에서는 SQLite의 `PRAGMA index_list`와 `PRAGMA index_xinfo`로 대상 테이블, 열 순서와 정렬 방향을 비교합니다. 정의가 일치하면 별도 작업이 필요 없습니다. 기존 DB에 seed 전체를 실행하지 않습니다.
 
 ## 후속 점검 후보
 

@@ -151,9 +151,8 @@ async function createDatabase()
     db = new Database(paths.db, {
       create: true,
     })
-    let seed = Bun.file(paths.seedDb)
-    seed = await seed.text()
-    db.exec(seed)
+    const seed = await Bun.file(paths.seedDb).text()
+    db.transaction(() => db.exec(seed))()
     message('run', 'Create database.')
   }
   catch (e)

@@ -27,8 +27,8 @@ export default async (req, _ctx) => {
     {
       removeItem({
         table: tables.tokens,
-        where: 'access LIKE $access',
-        values: { '$access': `%${auth.accessToken}` },
+        where: 'access = $access OR substr(access, -32) = $access',
+        values: { '$access': auth.accessToken },
       })
     }
 

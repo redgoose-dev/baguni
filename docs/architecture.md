@@ -52,13 +52,14 @@ SIGINT/SIGTERM에서는 `shutdown()`이 `server.stop(false)`로 처리 중인 �
 | `map_asset_tag` | 에셋과 태그 다대다 연결 |
 | `share` | 에셋별 고유 공유 코드 |
 | `provider` | 계정 ID, 이메일, 이름, 암호 해시 등 |
+| `passkey` | 사용자·RP별 패스키 공개 키, 식별자, 카운터와 사용 정보 |
 | `tokens` | JWT access/refresh, 표시 이름, 만료·생성 시간 |
 
 정의와 신규 설치용 인덱스의 기준은 `resource/seed.sql`입니다. seed 수정만으로 기존 DB가 마이그레이션되지는 않습니다. `DATA_PATH` 아래에 `db.sqlite`, `preference.json`, `origin/`, `cover/`, `cache/`, `logs/`, `tmp/`를 둡니다. DB에는 파일 경로가 저장되므로 데이터를 옮길 때 경로도 확인합니다.
 
 ## 인증과 파일
 
-클라이언트 라우터는 login/share를 제외한 화면에서 `auth.checkin()`을 실행합니다. API 클라이언트는 `/api`로 요청하며 인증 토큰을 Authorization 헤더에 전달합니다. 로그인은 bcryptjs로 암호를 검사하고 JWT 두 개를 발급해 DB와 쿠키에 저장합니다. 클라이언트 공개 토큰은 JWT 서명 끝부분이며 서버는 `access LIKE '%토큰'`으로 조회한 뒤 JWT를 검증합니다. `_a` 쿼리도 토큰 전달에 사용됩니다.
+클라이언트 라우터는 login/share를 제외한 화면에서 `auth.checkin()`을 실행합니다. API 클라이언트는 `/api`로 요청하며 인증 토큰을 Authorization 헤더에 전달합니다. 비밀번호(bcryptjs) 또는 [패스키](passkeys.md) 검증 후 공통 로그인 함수가 JWT 두 개를 발급하고 세션을 저장합니다. 서버는 전체 액세스 토큰 또는 끝 32자를 정확히 비교한 뒤 JWT를 검증합니다. `_a` 쿼리도 토큰 전달에 사용됩니다.
 
 인증된 요청에서 401이 발생하면 API 클라이언트가 `checkin(true)`로 세션을 다시 확인합니다. 동시에 실패한 요청들은 갱신 작업을 공유합니다. 같은 계정으로 갱신에 성공한 경우에만 한 번 재시도합니다. 로그아웃은 서버 응답이 성공한 뒤 상태를 지우고 로그인 화면으로 이동합니다.
 
@@ -71,6 +72,12 @@ Sharp 변환 결과만 `cache/webp-v2/<파일 ID>/` 아래에 저장합니다. �
 동일한 변환 요청은 프로세스 안에서 진행 중인 작업을 공유합니다. 리사이즈는 가로·세로 각각 1~8,192px, 최대 16,777,216픽셀, 품질 1~100으로 제한합니다. fit은 cover, contain, fill, inside, outside를 지원합니다. 한 변만 지정하거나 outside를 사용하면 원본 비율에 따른 결과 크기도 확인합니다. 캐시 저장 실패 시 임시 파일을 정리하고 변환한 이미지를 응답합니다.
 
 에셋 신규 등록은 태그 수를 먼저 검사하고 파일 업로드와 이미지 크기 조회를 마친 뒤 에셋·파일·태그·연결 행을 SQLite 트랜잭션으로 저장합니다. 실패 시 준비한 업로드를 삭제합니다. 프로세스 강제 종료 시 파일시스템까지 자동 복구되지는 않습니다.
+
+## 계정 편집과 토큰 목록
+
+계정 목록에서 계정편집을 누르면 [편집 폼](../client/pages/account/edit.vue)을 모달로 엽니다. 기존 `/account/:id/edit/` 직접 접근도 지원합니다. 저장 후 계정 목록을 다시 읽고 본인 계정인 경우 로그인 상태에 변경 사항을 반영합니다.
+
+액세스 토큰 페이지는 기본적으로 유효한 토큰만 표시합니다. **만료된 토큰 포함**을 켜면 URL과 API에 `include_expired=1`을 전달하고 첫 페이지로 이동합니다. 로그인 행의 expired에는 리프레시 토큰 만료 시각이 저장되므로 액세스 JWT의 유효성과 수동 만료 여부를 기준으로 전체 건수와 페이지를 계산합니다. 토글은 DB 행을 삭제하지 않습니다.
 
 ## API 지도
 
@@ -86,8 +93,11 @@ Sharp 변환 결과만 `cache/webp-v2/<파일 ID>/` 아래에 저장합니다. �
 | `/api/collection/`, `/api/collection/:id/` | GET, PUT, PATCH, DELETE |
 | `/api/collection/:id/asset/`, `.../:asset/` | GET 목록, PUT 연결, DELETE 연결 해제 |
 | `/api/login/`, `/api/logout/`, `/api/check/` | POST 로그인·로그아웃·인증 확인 |
+| `/api/passkey/status/`, `/api/passkey/`, `/api/passkey/:id/` | GET 설정 주소·내 패스키 목록, DELETE 본인 패스키 삭제 |
+| `/api/passkey/register/options/`, `/api/passkey/register/` | POST 등록 옵션 발급·검증 |
+| `/api/passkey/login/options/`, `/api/passkey/login/` | POST 로그인 옵션 발급·검증 |
 | `/api/provider/`, `/api/provider/:id/` | GET, PUT, PATCH, DELETE 계정 관리 |
-| `/api/token/`, `/api/token/:id/` | GET 목록, PUT 생성, DELETE 삭제 |
+| `/api/token/`, `/api/token/:id/` | GET 유효 토큰 목록(만료 포함은 `include_expired=1`), PUT 생성, DELETE 수동 만료 |
 | `/api/tag/` | GET 태그 |
 | `/api/preference/` | GET 설정, PATCH 설정 변경 |
 | `/api/share/:code/` | GET 공유 에셋 |

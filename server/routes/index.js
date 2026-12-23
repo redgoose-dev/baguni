@@ -78,6 +78,29 @@ export default {
     POST: async (req, ctx) => (await import('./auth/post-check.js')).default(req, ctx),
   },
 
+  // passkeys
+  '/api/passkey/status/': {
+    GET: async (req, ctx) => (await import('./auth/passkey.js')).default(req, ctx, 'status'),
+  },
+  '/api/passkey/': {
+    GET: async (req, ctx) => (await import('./auth/passkey.js')).default(req, ctx, 'list'),
+  },
+  '/api/passkey/register/options/': {
+    POST: async (req, ctx) => (await import('./auth/passkey.js')).default(req, ctx, 'register-options'),
+  },
+  '/api/passkey/register/': {
+    POST: async (req, ctx) => (await import('./auth/passkey.js')).default(req, ctx, 'register'),
+  },
+  '/api/passkey/login/options/': {
+    POST: async (req, ctx) => (await import('./auth/passkey.js')).default(req, ctx, 'login-options'),
+  },
+  '/api/passkey/login/': {
+    POST: async (req, ctx) => (await import('./auth/passkey.js')).default(req, ctx, 'login'),
+  },
+  '/api/passkey/:id/': {
+    DELETE: async (req, ctx) => (await import('./auth/passkey.js')).default(req, ctx, 'delete'),
+  },
+
   // provider
   '/api/provider/': {
     // 프로바이더 목록

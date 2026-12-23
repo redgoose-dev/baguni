@@ -7,9 +7,9 @@
     </h1>
     <nav>
       <ButtonBasic
-        :href="`/account/${props.providerId}/edit/`"
         left-icon="edit"
-        size="small">
+        size="small"
+        @click="emits('edit')">
         계정편집
       </ButtonBasic>
     </nav>
@@ -49,6 +49,7 @@ import Icon from '../../../components/icons/index.vue'
 import ShadowBox from '../../../components/content/shadow-box.vue'
 import ButtonBasic from '../../../components/buttons/button-basic.vue'
 
+const emits = defineEmits([ 'edit' ])
 const props = defineProps({
   providerId: Number,
   type: String,

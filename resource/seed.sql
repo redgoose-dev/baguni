@@ -96,3 +96,25 @@ CREATE TABLE `tokens` (
   `expired` TEXT,
   `created_at` TEXT NOT NULL
 );
+
+-- BEGIN passkey
+CREATE TABLE IF NOT EXISTS passkey (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  provider_id INTEGER NOT NULL REFERENCES provider(id) ON DELETE CASCADE,
+  rp_id TEXT NOT NULL,
+  user_handle TEXT NOT NULL,
+  credential_id TEXT NOT NULL UNIQUE,
+  public_key BLOB NOT NULL,
+  counter INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_used_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_passkey_provider ON passkey(provider_id, rp_id);
+
+-- 다른 기존 테이블의 외래 키 설정을 바꾸지 않고 계정과 함께 삭제한다.
+CREATE TRIGGER IF NOT EXISTS delete_provider_passkeys AFTER DELETE ON provider
+BEGIN
+  DELETE FROM passkey WHERE provider_id = OLD.id;
+END;
+-- END passkey

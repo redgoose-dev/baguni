@@ -31,6 +31,10 @@ bun run app:install
 ```
 
 
+## 패스키
+
+비밀번호로 로그인한 뒤 **계정 → 패스키 추가**에서 패스키를 등록할 수 있습니다. [사용 방법과 도메인 설정](docs/passkeys.md)을 확인하세요.
+
 ## Usage
 
 ### Development

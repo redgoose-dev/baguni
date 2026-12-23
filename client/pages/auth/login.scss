@@ -3,7 +3,7 @@
 .login {
   position: relative;
   width: 100dvw;
-  height: 100dvh;
+  min-height: 100dvh;
   box-sizing: border-box;
   display: grid;
   place-content: center;
@@ -34,8 +34,8 @@
 
 .login-body {
   position: relative;
-  width: 380px;
-  padding: 52px 50px 60px;
+  width: min(380px, 94vw);
+  padding: 48px clamp(24px, 8vw, 48px) 36px;
   background: var(--color-light);
   box-shadow:
     0 100px 100px 0 hsla(0 0% 0% / 14%),
@@ -48,18 +48,30 @@
 }
 
 .head-symbol {
+  position: relative;
   margin: 0;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    transform: translateX(-50%);
+    width: 100px;
+    height: 16px;
+    background: radial-gradient(ellipse, rgb(109 57 16 / 64%), rgb(140 83 32 / 15%) 48%, transparent 72%);
+  }
   img {
     display: block;
     margin: 0 auto;
+    filter: contrast(.84) brightness(1.24);
   }
 }
 
 .title {
-  margin: 12px 0 0;
+  margin: 16px 0 36px;
   text-align: center;
   line-height: 1.05;
-  font-size: 42px;
+  font-size: 36px;
   font-weight: 800;
   letter-spacing: -.5px;
 }
@@ -97,24 +109,26 @@
   }
 }
 
-.save {
-  display: flex;
-  justify-content: start;
-  > label {
-    display: flex;
-    align-items: center;
-    gap: 0 6px;
-    margin: 12px 0 0;
-    span {
-      display: block;
-      flex: 1;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-  }
+.choices, .submit {
+  display: grid;
+  gap: 12px;
+  margin: 32px 0 0;
 }
 
-.submit {
-  margin: 36px 0 0;
+.alternative {
+  justify-self: center;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--color-base);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  &:hover, &:focus-visible {
+    text-decoration: underline;
+  }
+  &:disabled {
+    opacity: .5;
+    cursor: wait;
+  }
 }

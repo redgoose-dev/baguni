@@ -6,7 +6,7 @@
 
 - `bun run build`는 기존 dist를 비우고 서버와 Vite 화면을 만듭니다. `bun run build:server`만 실행하면 화면은 갱신되지 않습니다.
 - 프로젝트 루트에서 `bun run preview` 또는 `./dist/baguni`로 실행합니다. `--compile-autoload-dotenv`로 기존 환경 파일을 읽고 빌드 시 `Bun.env.USE_BUILD=true`를 주입합니다.
-- `--external sharp`와 `--aot-allow-code-from-disk`로 Sharp와 플랫폼별 네이티브 모듈을 런타임에 불러옵니다. 실행 파일과 함께 대상 플랫폼에서 설치한 운영용 node_modules와 dist/public을 배치하세요. 애플리케이션 코드 경로는 업로드 디렉터리와 분리합니다.
+- `--external sharp`, `--external @simplewebauthn/server`, `--aot-allow-code-from-disk`로 Sharp와 플랫폼별 네이티브 모듈, WebAuthn 서버 라이브러리를 런타임에 불러옵니다. 실행 파일과 함께 대상 플랫폼에서 설치한 운영용 node_modules와 dist/public을 배치하세요. 애플리케이션 코드 경로는 업로드 디렉터리와 분리합니다.
 - [Dockerfile](../Dockerfile)은 빌드와 운영 의존성을 별도 단계에서 같은 잠금 파일로 설치합니다. 기본 이미지는 Debian 계열 `oven/bun:1.5.0`입니다. 설치 도구를 위해 Bun과 resource를 유지하며 서버는 실행 파일을 직접 시작합니다. 다른 아키텍처에서 만든 dist를 복사하지 않습니다.
 
 ## 검증

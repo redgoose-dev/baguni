@@ -16,6 +16,7 @@ RUN bun install --production --frozen-lockfile
 
 FROM production AS server
 COPY server ./server
+COPY resource/seed.sql ./resource/seed.sql
 COPY jsconfig.json ./
 RUN bun run build:server
 

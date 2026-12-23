@@ -19,7 +19,8 @@
     "version-patch": "npm version patch",
     "build:test": "bun run build:server && bun run preview",
     "test": "bun test tests/",
-    "build:server": "bun build ./server/main.js --compile --aot --compile-autoload-dotenv --aot-allow-code-from-disk --external sharp --define Bun.env.USE_BUILD=true --outfile ./dist/baguni",
+    "build:server": "bun build ./server/main.js --compile --aot --compile-autoload-dotenv --aot-allow-code-from-disk --external sharp --external @simplewebauthn/server --define Bun.env.USE_BUILD=true --outfile ./dist/baguni",
+    "test:passkey": "node tests/passkey-browser.mjs",
     "test:aot": "bun tests/aot-smoke.js",
     "test:docker": "sh tests/docker-restart.sh"
   },
@@ -28,6 +29,7 @@
     "last 2 versions"
   ],
   "dependencies": {
+    "@simplewebauthn/server": "^14.2.1",
     "@types/bun": "^1.5.0",
     "bcryptjs": "^3.0.3",
     "image-size": "^2.4.0",
@@ -38,12 +40,14 @@
   "devDependencies": {
     "@lucide/vue": "^1.95.0",
     "@redgoose/json-editor": "^1.3.0",
+    "@simplewebauthn/browser": "^14.2.0",
     "@vitejs/plugin-vue": "^6.1.2",
     "concurrently": "^10.1.0",
     "image-resize": "^1.5.0",
     "marked": "^18.4.4",
     "ofetch": "^1.5.1",
     "pinia": "^4.1.1",
+    "playwright-core": "1.66.1",
     "sass": "^2.3.0",
     "terser": "^5.51.4",
     "vite": "^8.4.5",

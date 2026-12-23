@@ -1,8 +1,8 @@
 <template>
 <article class="token">
   <div class="token__wrap">
-    <PageHeader title="엑세스 토큰">
-      엑세스 토큰을 관리합니다.
+    <PageHeader title="액세스 토큰">
+      액세스 토큰을 관리합니다.
       <template #side>
         <ButtonBasic
           color="key-1"
@@ -13,9 +13,18 @@
       </template>
     </PageHeader>
     <div class="content">
+      <div class="filters">
+        <Switch
+          id="include-expired"
+          type="check"
+          label="만료된 토큰 포함"
+          :model-value="includeExpired"
+          size="small"
+          @update:model-value="toggleExpired"/>
+      </div>
       <LoadingScreen v-if="data.loading"/>
-      <ul v-else-if="_index?.length > 0" class="index">
-        <li v-for="item in _index">
+      <ul v-else-if="data.index.length > 0" class="index">
+        <li v-for="item in data.index" :key="item.id">
           <Card
             :id="item.id"
             :token="item.token"
@@ -31,9 +40,9 @@
         class="empty"/>
       <nav class="paginate">
         <Paginate
-          :model-value="queryParams.page"
+          :model-value="page"
           :total="data.total"
-          :size="_status.size"
+          :size="size"
           :range="10"
           @update:model-value="onChangePage"/>
       </nav>
@@ -55,108 +64,87 @@
 </template>
 
 <script setup>
-import { reactive, computed, onMounted, watch } from 'vue'
+import { reactive, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { authStore, assetStore } from '../../store/index.js'
+import { authStore } from '../../store/index.js'
 import { request } from '../../libs/api.js'
-import { serialize } from '../../libs/strings.js'
+import Switch from '../../components/form/switch.vue'
 import { toast } from '../../modules/toast/index.js'
 import PageHeader from '../../components/content/page-header.vue'
 import LoadingScreen from '../../components/asset/loading/screen.vue'
 import EmptyContent from '../../components/content/empty-content.vue'
 import Paginate from '../../components/navigation/paginate.vue'
 import Card from './components/card.vue'
-import ButtonBasic from "../../components/buttons/button-basic.vue";
+import ButtonBasic from '../../components/buttons/button-basic.vue'
 import Modal from '../../components/modal/index.vue'
 import CreateToken from './components/create-token.vue'
 
 const router = useRouter()
 const route = useRoute()
 const auth = authStore()
-const asset = assetStore()
 const data = reactive({
   loading: true,
   total: 0,
   index: [],
   windowCreateToken: false,
 })
-const queryParams = reactive({
-  page: route.query?.page ? Number(route.query.page) : 1,
+const page = computed(() => {
+  const value = Number(route.query.page)
+  return Number.isSafeInteger(value) && value > 0 ? value : 1
 })
+const includeExpired = computed(() => route.query.include_expired === '1')
+const size = computed(() => auth.preference?.token?.pagePerCount || 24)
+let generation = 0
 
-const _status = computed(() => {
-  return {
-    size: auth.preference?.token?.pagePerCount || 24,
-  }
-})
-const _index = computed(() => {
-  if (!(data.index?.length > 0)) return []
-  return data.index.map(item => {
-    return item
-  })
-})
-
-onMounted(() => fetch())
-watch(() => route.query, async (value, _oldValue) => {
-  let updated = false
-  if (Number(value.page || 1) !== Number(queryParams.page || 1))
-  {
-    updated = true
-    queryParams.page = Number(value.page)
-  }
-  if (updated) await fetch()
-})
+watch([page, includeExpired], fetch, { immediate: true })
 
 async function fetch()
 {
+  const current = ++generation
+  data.loading = true
   try
   {
-    data.loading = true
-    let query = {
-      page: queryParams.page,
-      size: _status.value.size,
-      order: 'id',
-      sort: 'desc',
-    }
-    if (!(query.page > 1)) delete query.page
-    if (!query.order || query.order === 'id') delete query.order
-    if (!query.sort || query.sort === 'desc') delete query.sort
-    if (!query.size || query.size === 24) delete query.size
-    // request api
-    const res = await request(`/token/`, {
+    const res = await request('/token/', {
       method: 'get',
-      query,
+      query: {
+        page: page.value,
+        size: size.value,
+        include_expired: includeExpired.value ? 1 : undefined,
+      },
     })
-    // response data
-    if (res?.data)
+    if (current !== generation) return
+    data.total = res?.data?.total || 0
+    data.index = res?.data?.index || []
+    const last = Math.max(1, Math.ceil(data.total / size.value))
+    if (page.value > last)
     {
-      const { total, index } = res.data
-      data.total = total
-      data.index = index
+      await router.replace({ query: { ...route.query, page: last > 1 ? last : undefined } })
     }
-    else
-    {
-      data.total = 0
-      data.index = []
-    }
-    data.loading = false
   }
-  catch (_e)
+  catch (error)
   {
-    toast.add(_e.message, 'error').then()
-    data.loading = false
+    if (current === generation) toast.add(error.message, 'error')
+  }
+  finally
+  {
+    if (current === generation) data.loading = false
   }
 }
 
-async function onChangePage(page)
+function toggleExpired(enabled)
 {
-  let { query } = route
-  let newQuery = {
-    ...query,
-    page,
-  }
-  if (newQuery.page === 1) delete newQuery.page
-  await router.push(`./${serialize(newQuery, true)}`)
+  return router.push({
+    query: {
+      ...route.query,
+      page: undefined,
+      include_expired: enabled ? '1' : undefined,
+    },
+  })
+}
+
+function onChangePage(page)
+{
+  return router.push({ query: { ...route.query, page: page > 1 ? page : undefined } })
 }
 
 async function onExpireToken(id)

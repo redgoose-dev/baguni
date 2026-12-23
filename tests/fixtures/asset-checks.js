@@ -118,7 +118,23 @@ export async function checkAssets({ directory, base, authorization })
     await Bun.write(`${directory}/cache/json/1.json`, JSON.stringify({ ...original, public: true }))
     const pref = await Bun.file(`${directory}/preference.json`).json()
     const expired = jwt.sign({ id: 1 }, pref._token.accessSecret, { expiresIn: -60 })
-    db.run("INSERT INTO tokens (access, refresh, expired, created_at) VALUES (?, 'expired', 1, CURRENT_TIMESTAMP)", [expired])
+    // refresh가 유효해도 access가 만료된 로그인 행과 수동 만료 행은 기본 목록에서 제외한다.
+    db.run("INSERT INTO tokens (access, refresh, expired, name, created_at) VALUES (?, 'expired', 4102444800, 'login', CURRENT_TIMESTAMP)", [expired])
+    const revoked = jwt.sign({ id: 1, jti: 'revoked' }, pref._token.accessSecret, { expiresIn: 3600 })
+    db.run("INSERT INTO tokens (access, refresh, expired, name, created_at) VALUES (?, 'revoked', NULL, 'old', CURRENT_TIMESTAMP)", [revoked])
+    const tokens = async query => {
+      const res = await fetch(base + '/api/token/?' + query, { headers })
+      assert.equal(res.status, 200)
+      return (await res.json()).data
+    }
+    const active = await tokens('size=1')
+    assert.equal(active.total, 1)
+    assert.equal(active.index[0].token, authorization)
+    const all = await tokens('include_expired=1&size=1&page=2')
+    assert.equal(all.total, 3)
+    assert.equal(all.index[0].expired, null)
+    assert.equal((await tokens('q=old')).total, 0)
+    assert.equal((await tokens('q=old&include_expired=1')).total, 1)
     for (const path of paths)
     {
       assert.equal((await fetch(base + path)).status, 401)

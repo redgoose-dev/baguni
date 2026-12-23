@@ -5,7 +5,11 @@
   </PageHeader>
   <FormGroup size="small" class="search-keyword">
     <template #left>
-      <ButtonBasic type="text" color="weak" icon="search" size="small"/>
+      <ButtonBasic
+        type="text"
+        color="weak"
+        icon="search"
+        size="small"/>
     </template>
     <InputText
       v-model="data.searchKeyword"

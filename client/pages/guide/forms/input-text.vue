@@ -17,7 +17,12 @@
         <div class="page-grid" style="--column:3">
           <InputText placeholder="type=text"/>
           <InputText type="password" placeholder="type=password"/>
-          <InputText type="number" :min="1" :max="10" :step="0.5" placeholder="type=number"/>
+          <InputText
+            type="number"
+            :min="1"
+            :max="10"
+            :step="0.5"
+            placeholder="type=number"/>
           <InputText type="date" placeholder="type=date"/>
           <InputText type="time" placeholder="type=time"/>
           <InputText type="search" placeholder="type=search"/>

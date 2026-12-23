@@ -8,7 +8,12 @@
     <em>Version: {{$version}}</em>
   </header>
   <figure class="symbol-image">
-    <img src="../../assets/images/img-about-banner@2x.webp" width="2880" height="1040" alt="symbol image" draggable="false"/>
+    <img
+      src="../../assets/images/img-about-banner@2x.webp"
+      width="2880"
+      height="1040"
+      alt="symbol image"
+      draggable="false"/>
   </figure>
   <div class="content">
     <div class="content__wrap">

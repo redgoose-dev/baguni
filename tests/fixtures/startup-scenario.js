@@ -33,6 +33,24 @@ try
       assert.ok(database.db)
       break
     }
+    case 'passkey-upgrade': {
+      await installFixture(directory)
+      const { Database } = await import('bun:sqlite')
+      const legacy = new Database(`${directory}/db.sqlite`)
+      legacy.exec('DROP TRIGGER delete_provider_passkeys; DROP TABLE passkey')
+      legacy.close()
+      database.connect()
+      const row = database.db.query('SELECT id FROM provider').get()
+      database.db.run(`INSERT INTO passkey (provider_id, rp_id, user_handle, credential_id, public_key, counter, name)
+        VALUES (?, 'localhost', 'handle', 'credential', ?, 0, 'Test')`, [row.id, new Uint8Array([1])])
+      database.disconnect()
+      database.connect()
+      assert.equal(database.db.query('SELECT name FROM passkey').get().name, 'Test')
+      database.db.run('DELETE FROM provider WHERE id = ?', [row.id])
+      assert.equal(database.db.query('SELECT count(*) AS total FROM passkey').get().total, 0)
+      assert.equal(database.db.query('SELECT count(*) AS total FROM asset').get().total, 1)
+      break
+    }
     case 'listen-failure': {
       await installFixture(directory)
       occupied = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('occupied') })

@@ -38,8 +38,8 @@ export default async (req, _ctx) => {
       token = getItem({
         table: tables.tokens,
         fields: [ 'access' ],
-        where: 'access LIKE $access',
-        values: { '$access': `%${accessToken}` },
+        where: 'access = $access OR substr(access, -32) = $access',
+        values: { '$access': accessToken },
       }).data
       if (token?.access) accessToken = token.access
     }
@@ -74,8 +74,8 @@ export default async (req, _ctx) => {
     {
       const countToken = getCount({
         table: tables.tokens,
-        where: 'access LIKE $access',
-        values: { '$access': `%${accessToken}` },
+        where: 'access = $access OR substr(access, -32) = $access',
+        values: { '$access': accessToken },
       }).data
       if (!(countToken > 0))
       {
@@ -123,7 +123,7 @@ async function retryGetToken(src = {})
   // check refresh token in database
   const countToken = getCount({
     table: tables.tokens,
-    where: 'refresh LIKE $refresh',
+    where: 'refresh = $refresh',
     values: { '$refresh': refreshToken },
   }).data
   if (!(countToken > 0))
@@ -144,7 +144,7 @@ async function retryGetToken(src = {})
   editItem({
     table: tables.tokens,
     set: [ 'access = $access' ],
-    where: 'refresh LIKE $refresh',
+    where: 'refresh = $refresh',
     values: {
       '$access': newAccessToken.value,
       '$refresh': refreshToken,

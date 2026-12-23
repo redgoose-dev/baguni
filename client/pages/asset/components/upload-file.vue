@@ -27,7 +27,11 @@
           position="right"
           class="dropdown">
           <template #trigger>
-            <Button type="button" icon="ellipsis" theme="circle" color="weak"/>
+            <Button
+              type="button"
+              icon="ellipsis"
+              theme="circle"
+              color="weak"/>
           </template>
           <Context
             :items="[

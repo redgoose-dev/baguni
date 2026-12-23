@@ -21,7 +21,7 @@ bun run dev
 | `bun run preview` | dist/baguni로 실제 서버 실행 |
 | `bun test tests/` 또는 `bun run test` | 운영 데이터 없이 회귀 테스트 |
 
-개발 프론트는 VITE_PORT에서 열고 `/api`, `/file`은 Bun 서버로 프록시합니다. 운영은 Bun 서버가 `dist/public`을 직접 제공합니다. Sharp는 외부 의존성으로 유지합니다. 빌드 후 `bun run test:aot`로 실행 파일을 검사합니다.
+개발 프론트는 VITE_PORT에서 열고 `/api`, `/file`은 Bun 서버로 프록시합니다. 운영은 Bun 서버가 `dist/public`을 직접 제공합니다. Sharp와 @simplewebauthn/server는 외부 의존성으로 유지합니다. 빌드 후 `bun run test:aot`로 실행 파일을 검사합니다.
 
 ## 환경과 설정
 
@@ -34,6 +34,7 @@ bun run dev
 | `VITE_PORT` | 개발 프론트 포트 / 81 |
 | `DATA_PATH` | DB·설정·업로드 루트 / ./data |
 | `URL_PATH` | 서비스 공개 URL / http://localhost |
+| `PASSKEY_ORIGIN` | [패스키 인증 주소](passkeys.md) / 기본 URL_PATH의 origin |
 | `COOKIE_PREFIX`, `COOKIE_DOMAIN`, `COOKIE_PATH` | 쿠키 이름·범위 / baguni, localhost, / |
 | `COOKIE_HTTPONLY` | HttpOnly 문자열 설정 / true |
 | `NODE_ENV` | development이면 개발 로그·동작 사용 |

@@ -1,4 +1,5 @@
 import { listOrder } from './list.js'
+import seed from '../../resource/seed.sql' with { type: 'text' }
 import { Database } from 'bun:sqlite'
 import { removeUndefinedValueKey } from './objects.js'
 
@@ -41,6 +42,10 @@ export function connect()
     connection.run(`PRAGMA mmap_size = ${mmap}`)
     connection.run(`PRAGMA cache_size = ${cache}`)
     connection.run('PRAGMA temp_store = MEMORY')
+    // 기존 설치에도 패스키 테이블을 한 번만 추가한다.
+    const passkeys = seed.match(/-- BEGIN passkey([\s\S]*?)-- END passkey/)?.[1]
+    if (!passkeys) throw new Error('패스키 스키마가 없습니다.')
+    connection.transaction(() => connection.exec(passkeys))()
     db = connection
   }
   catch (error)

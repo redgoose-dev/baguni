@@ -81,6 +81,13 @@
   <NavigationBottom class="bottom-nav">
     <template #left>
       <ButtonBasic
+        v-if="props.cancelable"
+        size="big"
+        :disabled="props.processing"
+        @click="emits('cancel')">
+        취소
+      </ButtonBasic>
+      <ButtonBasic
         type="submit"
         color="key-1"
         size="big"
@@ -103,9 +110,10 @@ import ButtonBasic from '../../../components/buttons/button-basic.vue'
 
 const props = defineProps({
   data: Object,
+  cancelable: Boolean,
   processing: Boolean,
 })
-const emits = defineEmits([ 'submit' ])
+const emits = defineEmits([ 'submit', 'cancel' ])
 const forms = reactive({
   id: props.data?.id || '',
   name: props.data?.name || '',

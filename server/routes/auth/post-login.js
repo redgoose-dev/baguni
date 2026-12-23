@@ -8,15 +8,10 @@
  */
 
 import ServiceError from '@/classes/ServiceError.js'
-import { pref } from '@/classes/Preference.js'
 import { onRequest, onResponse, setResponse, checkFormData, getFormData } from '@/libs/service.js'
-import { tables, getItem, addItem } from '@/libs/db.js'
-import { TOKEN_TYPE } from '@/libs/assets.js'
-import { createToken, jwtToToken } from '@/libs/token.js'
-import * as cookie from '@/libs/cookie.js'
+import { tables, getItem } from '@/libs/db.js'
+import { loginResponse } from './session.js'
 import { verifyPassword } from './_lib.js'
-
-const { URL_PATH } = Bun.env
 
 export default async (req, _ctx) => {
 
@@ -53,83 +48,7 @@ export default async (req, _ctx) => {
       throw new ServiceError('비밀번호 인증 실패', { status: 401 })
     }
 
-    // create tokens
-    const tokens = {
-      access: createToken(TOKEN_TYPE.ACCESS, {
-        id: provider.id,
-        user_id: provider.user_id,
-      }),
-      refresh: createToken(TOKEN_TYPE.REFRESH, {
-        id: provider.id,
-      }),
-    }
-    if (!tokens.refresh)
-    {
-      throw new ServiceError('리프레시 토큰을 만들 수 없습니다.')
-    }
-
-    // add data to database
-    addItem({
-      table: tables.tokens,
-      values: [
-        {
-          key: 'refresh',
-          value: tokens.refresh.value,
-        },
-        {
-          key: 'access',
-          value: tokens.access.value,
-        },
-        {
-          key: 'expired',
-          value: tokens.refresh.parse.exp,
-        },
-        {
-          key: 'name',
-          value: 'login',
-        },
-        {
-          key: 'created_at',
-          valueName: 'CURRENT_TIMESTAMP',
-        },
-      ],
-    })
-
-    // set public access token
-    const publicAccessToken = jwtToToken(tokens.access.value)
-
-    // save cookie
-    const saveCookie = save?.toLowerCase() === 'true'
-    cookie.save(
-      req,
-      'access',
-      publicAccessToken,
-      saveCookie ? tokens.access.parse.exp : undefined
-    )
-    cookie.save(
-      req,
-      'refresh',
-      tokens.refresh.value,
-      saveCookie ? tokens.refresh.parse.exp : undefined
-    )
-
-    // set response
-    response = setResponse({
-      message: '로그인 성공',
-      data: {
-        accessToken: publicAccessToken,
-        refreshToken: tokens.refresh.value,
-        account: {
-          ...provider,
-          user_password: undefined,
-        },
-        preference: {
-          ...pref.output,
-          version: pref.version,
-        },
-        url: URL_PATH,
-      },
-    })
+    response = loginResponse(req, provider, save?.toLowerCase() === 'true')
   }
   catch (_e)
   {

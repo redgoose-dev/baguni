@@ -88,8 +88,8 @@ export function checkAuthorization(req, useProvider = true)
     // check if the data exists in the database
     const token = getItem({
       table: tables.tokens,
-      where: 'access LIKE $access',
-      values: { '$access': `%${authorization}` },
+      where: 'access = $access OR substr(access, -32) = $access',
+      values: { '$access': authorization },
     }).data
     if (!token) throw new Error('데이터베이스에 엑세스 토큰이 없습니다.')
     if (!token.expired) throw new Error('사용할 수 없는 토큰입니다.')

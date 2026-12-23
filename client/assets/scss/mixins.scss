@@ -5,15 +5,21 @@
 {
   @if $range == tablet
   {
-    @media (min-width: 768px) { @content; }
+    @media (min-width: 768px) {
+      @content;
+    }
   }
   @else if $range == desktop
   {
-    @media (min-width: 1024px) { @content; }
+    @media (min-width: 1024px) {
+      @content;
+    }
   }
   @else if $range == max
   {
-    @media (min-width: 1440px) { @content; }
+    @media (min-width: 1440px) {
+      @content;
+    }
   }
 }
 

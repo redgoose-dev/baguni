@@ -19,7 +19,7 @@ try
   assert.ok(await Bun.file(join(directory, 'preference.json')).exists())
 
   server = Bun.spawn(source ? [process.execPath, 'server/main.js'] : ['./dist/baguni'], {
-    env: { ...process.env, DATA_PATH: directory, HOST: '127.0.0.1', PORT: '0', NODE_ENV: 'production' },
+    env: { ...process.env, PASSKEY_ORIGIN: 'http://localhost', DATA_PATH: directory, HOST: '127.0.0.1', PORT: '0', NODE_ENV: 'production' },
     stdout: 'pipe', stderr: 'inherit',
   })
   const timer = setTimeout(() => server.kill('SIGKILL'), 20000)
@@ -42,6 +42,14 @@ try
   }
 
   if (!source) assert.match(await (await request('/')).text(), /<html/i)
+  const passkeys = base + '/api/passkey/'
+  const origin = 'http://localhost'
+  assert.equal((await fetch(passkeys)).status, 401)
+  const challenge = await fetch(passkeys + 'login/options/', { method: 'POST', headers: { origin } })
+  assert.equal(challenge.status, 200)
+  assert.equal((await challenge.json()).data.userVerification, 'required')
+  const mismatch = await fetch(passkeys + 'login/options/', { method: 'POST', headers: { origin: 'https://other.example' } })
+  assert.equal(mismatch.status, 403)
   const credentials = new FormData()
   credentials.set('id', 'aottest')
   credentials.set('password', password)
@@ -51,6 +59,16 @@ try
   assert.equal((await checkSession()).status, 200)
   const authorization = (await login.json()).data.accessToken
   assert.ok(authorization)
+  const list = await request('/api/passkey/', { headers: { authorization } })
+  assert.deepEqual((await list.json()).data, [])
+  const registration = await request('/api/passkey/register/options/', {
+    method: 'POST', headers: { authorization, origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password, name: 'Test device' }),
+  })
+  const { data } = await registration.json()
+  assert.equal(data.rp.id, 'localhost')
+  assert.equal(data.authenticatorSelection.residentKey, 'required')
+  assert.equal(data.authenticatorSelection.userVerification, 'required')
   await checkAssets({ directory, base, authorization })
   assert.equal((await checkSession()).status, 401)
   server.kill('SIGTERM')

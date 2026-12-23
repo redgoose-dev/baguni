@@ -4,8 +4,10 @@
 
 | 작업 | 먼저 읽을 문서 |
 | --- | --- |
+| Vue·SCSS·JS 작성 및 리뷰 | [코드 컨벤션](code-style.md) |
 | 화면, API, 인증, 파일 처리 추적 | [구조와 데이터 흐름](architecture.md) |
 | 최초 설치, 개발 포트, Docker, 백업 | [개발·운영](development.md) |
+| 패스키 등록, 인증 및 운영 도메인 설정 | [패스키](passkeys.md) |
 | 회귀 테스트 실행과 실패 진단 | [테스트](testing.md) |
 | DB 연결 수명, 기존 문제와 후속 과제 | [유지보수](maintenance.md) |
 | Bun 1.5 실행 파일과 Docker 검증 | [AOT 운영](bun-aot.md) |
