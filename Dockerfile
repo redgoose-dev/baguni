@@ -37,3 +37,4 @@ ENTRYPOINT ["/usr/local/bin/bun"]
 CMD ["tests/aot-smoke.js"]
 
 FROM runtime AS release
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 CMD ["/app/dist/baguni", "healthcheck"]

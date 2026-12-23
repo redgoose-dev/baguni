@@ -1,6 +1,25 @@
+import { pref } from '../classes/Preference.js'
+import { connect, db } from '../libs/db.js'
 import statics from './etc/statics.js'
 
 export default {
+  '/healthz': {
+    GET: async () => {
+      try
+      {
+        if (!pref.installed) await pref.setup()
+        if (!pref.installed) return new Response(null, { status: 503 })
+        connect()
+        db.query('SELECT 1 FROM asset LIMIT 1').get()
+        return new Response(null, { status: 204 })
+      }
+      catch
+      {
+        return new Response(null, { status: 503 })
+      }
+    },
+  },
+
   // home
   '/api/': async (req, ctx) => (await import('./etc/get-home.js')).default(req, ctx),
 

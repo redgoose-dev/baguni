@@ -59,30 +59,38 @@ publish() {
   VERSION="$(get_package_version)"
   LAST_PUBLISHED_VERSION="$(get_last_published_version)"
 
-  set -- buildx build \
-    --platform linux/amd64,linux/arm64 \
-    --force-rm \
-    --tag "${IMAGE_REPOSITORY}:latest"
-
-  if [ -z "$LAST_PUBLISHED_VERSION" ] || [ "$VERSION" != "$LAST_PUBLISHED_VERSION" ]; then
-    echo "Version changed: ${LAST_PUBLISHED_VERSION:-none} -> ${VERSION}"
-    set -- "$@" --tag "${IMAGE_REPOSITORY}:${VERSION}"
-  else
-    echo "Version unchanged: ${VERSION}; latest tag only"
+  if [ "$VERSION" = "$LAST_PUBLISHED_VERSION" ]; then
+    echo "Already published ${VERSION}; bump the version before publishing again." >&2
+    return 1
   fi
 
-  set -- "$@" --push .
+  IMAGE="${IMAGE_REPOSITORY}:${VERSION}"
+  mkdir -p tmp
+  METADATA="$(mktemp tmp/publish.XXXXXXXX)"
+  trap 'rm -f "$METADATA"' EXIT
+  echo "Publishing $IMAGE"
+  docker buildx build --platform linux/amd64,linux/arm64 \
+    --metadata-file "$METADATA" --tag "$IMAGE" --push .
 
-  echo "Publishing ${IMAGE_REPOSITORY}:${VERSION}"
+  DIGEST="$(METADATA="$METADATA" bun -e '
+    const metadata = await Bun.file(Bun.env.METADATA).json()
+    const digest = metadata["containerimage.digest"]
+    if (!/^sha256:[a-f0-9]{64}$/.test(digest)) throw new Error("Missing image digest")
+    console.log(digest)
+  ')"
+  SOURCE="${IMAGE_REPOSITORY}@${DIGEST}"
+  docker buildx imagetools inspect --raw "$SOURCE" > "$METADATA"
+  METADATA="$METADATA" bun -e '
+    const { manifests } = await Bun.file(Bun.env.METADATA).json()
+    for (const arch of ["amd64", "arm64"]) {
+      if (!manifests.some(({ platform }) => platform?.os === "linux" && platform.architecture === arch)) {
+        throw new Error("Missing Linux image for " + arch)
+      }
+    }
+  '
+  docker buildx imagetools create --tag "${IMAGE_REPOSITORY}:latest" "$SOURCE"
 
-  docker "$@"
-
-  docker image rm "${IMAGE_REPOSITORY}:${VERSION}"
-
-  mkdir -p "$(dirname "$LAST_PUBLISHED_VERSION_FILE")"
   printf '%s\n' "$VERSION" > "$LAST_PUBLISHED_VERSION_FILE"
-
-  docker image prune -f
 }
 
 case "${1:-}" in

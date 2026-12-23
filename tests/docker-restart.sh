@@ -21,6 +21,10 @@ for arch in arm64 amd64; do
   volume=$(docker volume create)
   container=$(docker run -d --platform "linux/$arch" --network none \
     -v "$volume:/app/data" "$image")
+  if docker exec "$container" ./dist/baguni healthcheck; then
+    echo "Unexpected healthy status before installation" >&2
+    exit 1
+  fi
   password=$(bun -e 'console.log(crypto.randomUUID())')
   docker exec "$container" ./dist/baguni install --id restart --name Test \
     --email test@example.com --password "$password"
@@ -29,6 +33,7 @@ for arch in arm64 amd64; do
     docker run --rm --platform "linux/$arch" --network "container:$container" \
       -v "$PWD/tests:/app/tests:ro" -e TEST_PASSWORD="$password" \
       "$runner" tests/fixtures/docker-volume.js "$phase"
+    docker exec "$container" ./dist/baguni healthcheck
   done
   docker stop "$container" >/dev/null
   test "$(docker inspect -f '{{.State.ExitCode}}' "$container")" = 0

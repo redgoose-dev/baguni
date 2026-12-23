@@ -11,7 +11,26 @@ switch (process.argv[2])
   case 'uninstall':
     await import('../resource/uninstall.js')
     break
+  case 'healthcheck':
+  {
+    const { HOST, PORT } = Bun.env
+    const host = HOST === '0.0.0.0' || !HOST ? '127.0.0.1' : HOST === '::' ? '[::1]' : HOST
+    const address = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host
+    try
+    {
+      const response = await fetch(`http://${address}:${PORT || 80}/healthz`, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(3000),
+      })
+      if (response.status !== 204) process.exitCode = 1
+    }
+    catch
+    {
+      process.exitCode = 1
+    }
+    break
+  }
   default:
-    console.error('사용법: baguni [serve|install|uninstall]')
+    console.error('사용법: baguni [serve|install|uninstall|healthcheck]')
     process.exitCode = 1
 }

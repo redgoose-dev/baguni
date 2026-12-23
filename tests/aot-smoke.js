@@ -62,6 +62,14 @@ try
     return response
   }
 
+  assert.equal((await request('/healthz')).status, 204)
+  if (!source)
+  {
+    const probe = Bun.spawn(['./dist/baguni', 'healthcheck'], {
+      env: { ...process.env, HOST: '127.0.0.1', PORT: new URL(base).port, DATA_PATH: directory },
+    })
+    assert.equal(await probe.exited, 0)
+  }
   if (!source) assert.match(await (await request('/')).text(), /<html/i)
   const passkeys = base + '/api/passkey/'
   const origin = 'http://localhost'
